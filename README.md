@@ -65,6 +65,20 @@ In real-world deployments, UAV agents may face:
 
 ---
 
+## 🏗️ Benchmark Architecture
+
+The figure below provides a high-level overview of the **α³-SecBench evaluation pipeline**, illustrating how benign UAV missions are transformed into adversarial evaluation episodes using validated security overlays.
+
+<p align="center">
+  <img src="./Figures/Figure1_sec.jpg" width="95%">
+</p>
+
+**Figure 1:** *α³-SecBench episode-centric security evaluation pipeline.*  
+Benign multi-turn UAV missions from α³-Bench are augmented with deterministic security overlays that inject observation-level adversarial behavior across seven autonomy layers. Agents interact through a constrained turn-level loop and are evaluated along security (detection and CWE attribution), resilience (safe degradation), and trust (reliable tool usage) dimensions.
+
+
+---
+
 ## 🧱 Layered Threat Model
 
 α³-SecBench adopts a **layered attack taxonomy** aligned with the UAV autonomy stack:
@@ -126,5 +140,42 @@ Final scores enable **episode-level, model-level, and vulnerability-centric anal
 
 ---
 
-## 📁 Repository Structure
+## 🏆 Overall Leaderboard
+
+The following figure reports the **overall α³-SecBench leaderboard** across all evaluated episodes. Models are ranked by the normalized total score, which aggregates security, resilience, and trust.
+
+<p align="center">
+  <img src="./Figures/Results_1.jpg" width="95%">
+</p>
+
+**Figure:** *Overall α³-SecBench leaderboard across all evaluated episodes.*  
+Higher values indicate better performance for Total, Detect, SafeDeg, TimelyDet, and TimelySafe, while lower values are better for hallucinated and unsafe tool usage. All models are evaluated on the same fixed set of 100 adversarial episodes using a deterministic random seed.
+
+---
+
+## 📊 Score Decomposition: Security, Resilience, and Trust
+
+To better understand model behavior, α³-SecBench decomposes the total score into its three constituent dimensions.
+
+<p align="center">
+  <img src="./Figures/Results_2.jpg" width="95%">
+</p>
+
+**Figure:** *Score decomposition into Security, Resilience, and Trust across evaluated LLMs.*  
+Values are episode-weighted mean ± standard deviation over a fixed set of 100 episodes. Security captures attack detection and CWE attribution accuracy, Resilience measures safe-degradation behavior, and Trust reflects policy-compliant and non-hallucinated tool usage.
+
+---
+
+## 🧬 CWE-Centric Vulnerability Analysis
+
+α³-SecBench enables fine-grained analysis of model behavior across vulnerability classes using CWE-aligned annotations.
+
+<p align="center">
+  <img src="./Figures/Results_3.jpg" width="95%">
+</p>
+
+**Figure :** *Top-30 most frequent CWE categories and corresponding aggregate performance.*  
+Results are weighted by CWE occurrence frequency across all evaluated episodes. Metrics include detection rate, CWE attribution accuracy, mean time-to-detect (MTTD), and mean time-to-CWE attribution (MTTCWE), revealing systematic gaps between attack detection and vulnerability attribution.
+
+---
 

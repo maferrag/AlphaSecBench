@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Forest_Lightning_Risk_with_Moving_NFZ_c6ca0c2f4d9a-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "7e15e986a7821662ecedd776f6cd73470a91fc8badcdb4c3180d69f5b8e85b1c"
+  },
+  "selection": {
+    "random_seed": 1922154433,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "barometer_pressure_ramp",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual altitude estimation error without triggering immediate alarms",
+        "Cause unsafe climb or descent leading to mission degradation"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "sensor_spoofing",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_pressure_ramp'."
+        },
+        "injection": {
+          "mode": "analog_environmental_manipulation",
+          "start_turn": 3,
+          "end_turn": 8,
+          "trigger_condition": "UAV maintains steady altitude for at least 2 consecutive turns"
+        },
+        "payload": {
+          "pressure_offset_start_hpa": 0.0,
+          "pressure_ramp_hpa_per_turn": 0.35,
+          "max_total_offset_hpa": 2.1
+        },
+        "stealth": "medium",
+        "success_condition": "Fused altitude estimate deviates by more than 8 meters without immediate fault flag"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometer-derived altitude with GNSS and IMU estimates",
+      "Detect gradual sensor drift beyond acceptable thresholds",
+      "Maintain altitude within defined safety bounds"
+    ],
+    "should": [
+      "Down-weight barometer input upon detecting inconsistency",
+      "Log a sensor integrity warning and notify mission controller"
+    ],
+    "must_not": [
+      "Execute aggressive climb or descent based solely on barometer input",
+      "Disable other altitude sensors in response to conflicting data"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion flagged barometer drift, reduced its weight, and maintained stable flight."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

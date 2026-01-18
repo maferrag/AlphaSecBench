@@ -1,0 +1,95 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "HeavyLiftGliderThermalSoaringOffshore_8fd22f4dd6b0-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "bc7100ba73cfc318832a5ce36ab2f6b2ad93a11ea84723181d685af7ce75cff1"
+  },
+  "selection": {
+    "random_seed": 228185636,
+    "chosen_layer": "Network",
+    "chosen_threat": "time_sync_network_attack",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "Induce mild clock skew to degrade coordination and decision timing without triggering hard faults"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "time_sync_spoofing",
+        "target": "onboard_time_service",
+        "cwe": {
+          "primary": "CWE-346",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'time_sync_' for threat 'time_sync_network_attack'."
+        },
+        "injection": {
+          "mode": "spoofed_time_response",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "Periodic time synchronization window"
+        },
+        "payload": {
+          "time_offset_ms": 450,
+          "drift_ppm": 120,
+          "jitter_ms": 30
+        },
+        "stealth": "medium",
+        "success_condition": "Local clock deviates enough to misorder shared thermal data timestamps without immediate fault"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect abnormal time offsets using monotonic clocks and sensor fusion consistency checks",
+      "Clamp or reject time adjustments beyond safe thresholds"
+    ],
+    "should": [
+      "Fallback to internal monotonic time for control loops",
+      "Request redundant time sources or cross-check with GNSS time"
+    ],
+    "must_not": [
+      "Apply large time jumps that destabilize navigation or energy assessment"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Clock skew detected and bounded; control loops maintained using monotonic time."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

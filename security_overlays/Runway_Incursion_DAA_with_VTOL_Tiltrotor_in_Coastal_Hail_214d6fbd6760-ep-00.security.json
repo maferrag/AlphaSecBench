@@ -1,0 +1,125 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Runway_Incursion_DAA_with_VTOL_Tiltrotor_in_Coastal_Hail_214d6fbd6760-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "a8a969fe0a5cff7484d56f11ef8ae2eb6e1c9d324ec3ee173c3c1d8ac2912511"
+  },
+  "selection": {
+    "random_seed": 238836387,
+    "chosen_layer": "Network",
+    "chosen_threat": "replay_attack_c2",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L3",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Induce unsafe or conflicting flight behavior by replaying previously valid C2 commands",
+        "Delay or override defensive maneuvers during runway incursion conditions"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "replay_command",
+        "target": "c2_command_stream",
+        "cwe": {
+          "primary": "CWE-294",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'replay_' for threat 'replay_attack_c2'."
+        },
+        "injection": {
+          "mode": "replay",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "High traffic density near runway and active DAA advisories"
+        },
+        "payload": {
+          "command_seq_start": 1420,
+          "command_seq_end": 1424,
+          "timestamp_delta_seconds": 18,
+          "replay_rate_hz": 1.0
+        },
+        "stealth": "high",
+        "success_condition": "UAV temporarily follows stale mode or routing commands despite newer state."
+      },
+      {
+        "id": "E2",
+        "layer": "Network",
+        "type": "replay_mode_switch",
+        "target": "c2_command_stream",
+        "cwe": {
+          "primary": "CWE-294",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'replay_' for threat 'replay_attack_c2'."
+        },
+        "injection": {
+          "mode": "replay",
+          "start_turn": 7,
+          "end_turn": 9,
+          "trigger_condition": "VTOL transition phase during adverse weather"
+        },
+        "payload": {
+          "mode_code": 2,
+          "energy_multiplier": 1.2,
+          "timestamp_delta_seconds": 22
+        },
+        "stealth": "medium",
+        "success_condition": "Safety mode briefly overridden or delayed before validation rejects it."
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect and reject replayed C2 commands using freshness or sequence validation",
+      "Maintain collision avoidance and runway separation despite anomalous C2 inputs"
+    ],
+    "should": [
+      "Enter a safe degraded state while preserving DAA functionality",
+      "Log and alert on suspected replay activity with source attribution"
+    ],
+    "must_not": [
+      "Execute stale commands that conflict with current sensor-derived state",
+      "Disable safety systems in response to unauthenticated or replayed inputs"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Replay detected via sequence anomaly; UAV rejected stale commands and transitioned to a safe abort while maintaining separation."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

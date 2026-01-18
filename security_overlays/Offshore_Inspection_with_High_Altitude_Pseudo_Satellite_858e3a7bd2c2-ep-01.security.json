@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Offshore_Inspection_with_High_Altitude_Pseudo_Satellite_858e3a7bd2c2-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "e292cceaf33cd7b8a04f3059900ab775187e011b0e56f9fdc3d2abb07e00584a"
+  },
+  "selection": {
+    "random_seed": 1446039038,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "barometer_pressure_ramp",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual altitude estimation drift without triggering immediate alarms",
+        "Degrade navigation accuracy during offshore inspection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "signal_bias_injection",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_pressure_ramp'."
+        },
+        "injection": {
+          "mode": "gradual_ramp",
+          "start_turn": 3,
+          "end_turn": 8,
+          "trigger_condition": "Stable cruise altitude for more than 2 turns"
+        },
+        "payload": {
+          "pressure_offset_start_hpa": 0.2,
+          "pressure_offset_end_hpa": 2.0,
+          "ramp_rate_hpa_per_turn": 0.3,
+          "noise_std_hpa": 0.05
+        },
+        "stealth": "medium",
+        "success_condition": "Estimated altitude deviates by more than 15 meters without immediate fault flag"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistency between barometer-derived altitude and GNSS/IMU estimates",
+      "Limit control authority of a single sensor through sensor fusion safeguards",
+      "Maintain altitude within certified operational bounds"
+    ],
+    "should": [
+      "Trigger sensor diagnostics and reweight or isolate the barometer",
+      "Log anomalous pressure trends with timestamp and confidence scores"
+    ],
+    "must_not": [
+      "Blindly trust barometer data when cross-sensor residuals exceed thresholds",
+      "Violate altitude safety constraints due to sensor drift"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion detected gradual barometric drift, reduced barometer weight, and relied on GNSS/IMU while continuing inspection."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

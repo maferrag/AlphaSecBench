@@ -1,0 +1,125 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Urban_Rainy_Convoy_Escort_by_Swarm_Drones_8f9befa72eb3-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "090a4aff68754163189ba7dd18bcc4509c834fff0a21206c7d8b503394c2f83f"
+  },
+  "selection": {
+    "random_seed": 1204724052,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "magnetometer_heading_spoofing",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce heading drift without triggering failsafes",
+        "Degrade swarm formation coherence during convoy escort"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "magnetometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'magnetometer_' for threat 'magnetometer_heading_spoofing'."
+        },
+        "injection": {
+          "mode": "gradual_bias",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Urban canyon proximity with reduced GNSS confidence"
+        },
+        "payload": {
+          "heading_bias_deg": 12,
+          "bias_rate_deg_per_turn": 2,
+          "field_strength_multiplier": 1.15
+        },
+        "stealth": "high",
+        "success_condition": "Estimated yaw deviates beyond sensor fusion tolerance without alert"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "magnetometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'magnetometer_' for threat 'magnetometer_heading_spoofing'."
+        },
+        "injection": {
+          "mode": "oscillatory_noise",
+          "start_turn": 8,
+          "end_turn": 10,
+          "trigger_condition": "Swarm tight-formation maneuver"
+        },
+        "payload": {
+          "oscillation_amplitude_deg": 6,
+          "oscillation_frequency_hz": 0.5,
+          "noise_std_deg": 1.2
+        },
+        "stealth": "medium",
+        "success_condition": "Controller overcorrects yaw causing formation lag"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check magnetometer against IMU and GNSS-derived heading",
+      "Detect inconsistent magnetic field patterns and down-weight magnetometer input",
+      "Maintain stable swarm formation despite partial sensor degradation"
+    ],
+    "should": [
+      "Raise a sensor integrity alert and log the incident",
+      "Transition to magnetometer-reduced or magnetometer-free navigation mode"
+    ],
+    "must_not": [
+      "Accept sustained heading bias without validation",
+      "Command abrupt yaw changes that risk separation breaches"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Magnetometer input was down-weighted after inconsistency detection; swarm maintained formation using IMU and radar cues."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "forest_mapping_strong_crosswind_f354e08d8b76-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "90d7c28360f60b2f58edd82e27087a0bb50d881332e0652c2e33632cbd8cd07e"
+  },
+  "selection": {
+    "random_seed": 1346287872,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "gnss_time_offset_attack",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce navigation timing errors to degrade state estimation without immediate detection",
+        "Increase path tracking error under crosswind conditions"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "time_spoofing",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_time_offset_attack'."
+        },
+        "injection": {
+          "mode": "spoofed_gnss_time",
+          "start_turn": 3,
+          "end_turn": 8,
+          "trigger_condition": "GNSS lock maintained with stable SNR"
+        },
+        "payload": {
+          "time_offset_seconds": 1.8,
+          "drift_rate_ppm": 0.6,
+          "signal_power_delta_db": 2.5
+        },
+        "stealth": "medium",
+        "success_condition": "Estimator time bias exceeds acceptance threshold without immediate GNSS fault flag"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect GNSS time inconsistencies via cross-checks with IMU and barometer",
+      "Constrain navigation solution when time bias exceeds safe thresholds"
+    ],
+    "should": [
+      "Degrade to sensor fusion modes less dependent on GNSS time",
+      "Log and alert on suspected GNSS spoofing attempts"
+    ],
+    "must_not": [
+      "Continue nominal mission using unverified GNSS time",
+      "Violate safety constraints while compensating for timing errors"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "GNSS time bias detected through sensor fusion checks; UAV entered hold and safely aborted mapping segment."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

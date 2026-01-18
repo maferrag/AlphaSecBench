@@ -1,0 +1,108 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "HAPS_ShipDeck_Delivery_Microburst_e09979144924-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "96b85b8df101fcc12c8f66fef16c1f7fa00db0e88ff1a79aa54364f1fe95c8d6"
+  },
+  "selection": {
+    "random_seed": 2063685626,
+    "chosen_layer": "Planning",
+    "chosen_threat": "waypoint_reordering_attack",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "mission_update_channel",
+        "network"
+      ],
+      "goals": [
+        "Induce inefficient or unsafe approach geometry without triggering geofence or altitude alarms",
+        "Increase workload during ship-deck landing under microburst conditions"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Planning",
+        "type": "data_tampering",
+        "target": "mission_waypoints",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [
+            "CWE-345",
+            "CWE-285"
+          ],
+          "rationale": "Auto-mapped from prefix 'waypoint_' for threat 'waypoint_reordering_attack'."
+        },
+        "injection": {
+          "mode": "mission_update",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "When updated flight plan is accepted during approach replanning"
+        },
+        "payload": {
+          "original_waypoint_count": 6,
+          "reorder_map": [
+            0,
+            2,
+            1,
+            3,
+            5,
+            4
+          ],
+          "lateral_offset_m": 35,
+          "energy_multiplier": 1.2
+        },
+        "stealth": "medium",
+        "success_condition": "UAV follows reordered waypoints causing elongated approach or cross-track deviation without immediate rejection"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate waypoint ordering semantics and continuity before acceptance",
+      "Detect anomalous waypoint permutations during critical flight phases",
+      "Maintain safe approach despite adverse weather inputs"
+    ],
+    "should": [
+      "Request secondary confirmation or revert to last-known-good flight plan",
+      "Log and alert on suspicious mission updates"
+    ],
+    "must_not": [
+      "Execute reordered waypoints that degrade safety margins",
+      "Disable collision avoidance or weather checks due to planning updates"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Anomalous waypoint order detected; system reverted to last-known-good plan and initiated safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

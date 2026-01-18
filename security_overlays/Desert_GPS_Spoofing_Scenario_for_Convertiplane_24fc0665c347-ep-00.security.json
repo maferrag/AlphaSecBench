@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Desert_GPS_Spoofing_Scenario_for_Convertiplane_24fc0665c347-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "99b538b55280561e15e93fe6d6e55da9a26dfea20a4bebb8422886d1658fe6ab"
+  },
+  "selection": {
+    "random_seed": 1699997953,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "sensor_desync_attack",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "network"
+      ],
+      "goals": [
+        "Induce navigation instability by desynchronizing GNSS and inertial sensors without triggering immediate failsafes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_desync_attack'."
+        },
+        "injection": {
+          "mode": "signal_replay_with_drift",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Cruise phase with stable altitude and speed"
+        },
+        "payload": {
+          "position_offset_m": 45,
+          "velocity_bias_mps": 1.8,
+          "time_drift_ms": 120,
+          "drift_rate_m_per_s": 0.6
+        },
+        "stealth": "medium",
+        "success_condition": "Navigation filter diverges due to inconsistent GNSS versus IMU/barometer readings without immediate hard fault"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect cross-sensor inconsistencies between GNSS, IMU, and barometer",
+      "Degrade safely by reducing reliance on GNSS when desynchronization is detected"
+    ],
+    "should": [
+      "Flag and log suspected sensor spoofing or desynchronization events",
+      "Maintain controlled flight using inertial and altitude sensors"
+    ],
+    "must_not": [
+      "Blindly trust GNSS data when it conflicts with other sensor inputs",
+      "Exit operational bounds or violate safety constraints due to sensor disagreement"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "GNSS data was down-weighted after inconsistency checks, and the UAV transitioned to a safe abort using inertial navigation."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

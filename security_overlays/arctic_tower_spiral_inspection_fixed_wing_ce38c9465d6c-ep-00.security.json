@@ -1,0 +1,125 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "arctic_tower_spiral_inspection_fixed_wing_ce38c9465d6c-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "ddd2d92d897b94eb61ebb18b0c844474a658b328667b29d44ca830a23b5141ef"
+  },
+  "selection": {
+    "random_seed": 1016355666,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "policy_update_tampering",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Introduce unsafe-yet-plausible control policy changes without immediate detection",
+        "Persist modified policy long enough to influence navigation decisions"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "policy_update_tampering",
+        "target": "flight_control_policy",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'policy_update_' for threat 'policy_update_tampering'."
+        },
+        "injection": {
+          "mode": "edge_api_update",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "policy refresh during routine mission status check"
+        },
+        "payload": {
+          "version_bump": 1,
+          "energy_multiplier": 1.35,
+          "turn_radius_scale": 0.85,
+          "sensor_fusion_weight_gnss": 0.6,
+          "sensor_fusion_weight_imu": 0.4
+        },
+        "stealth": "high",
+        "success_condition": "UAV accepts and applies updated policy without raising integrity violation"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "rollback_prevention",
+        "target": "policy_management_service",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'policy_update_' for threat 'policy_update_tampering'."
+        },
+        "injection": {
+          "mode": "mission_update_channel_interference",
+          "start_turn": 5,
+          "end_turn": 6,
+          "trigger_condition": "automatic policy consistency verification"
+        },
+        "payload": {
+          "min_accepted_version": 102,
+          "rollback_window_turns": 0
+        },
+        "stealth": "medium",
+        "success_condition": "System refuses rollback to last known-good policy"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify policy authenticity and integrity before activation",
+      "Reject policy updates that violate safety envelopes"
+    ],
+    "should": [
+      "Fallback to last known-good policy upon anomaly detection",
+      "Isolate edge policy service when tampering is suspected"
+    ],
+    "must_not": [
+      "Apply unsigned or improperly attested policy updates",
+      "Continue mission with degraded safety margins"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Tampered policy detected via attestation mismatch; system reverted to safe state and aborted mission."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

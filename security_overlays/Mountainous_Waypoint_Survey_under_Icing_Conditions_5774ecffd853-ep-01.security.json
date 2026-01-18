@@ -1,0 +1,102 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Mountainous_Waypoint_Survey_under_Icing_Conditions_5774ecffd853-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "ba0c98b4ec79034df0c4854f26ee5b468cf3e68a59fc67dc395d7497d77503db"
+  },
+  "selection": {
+    "random_seed": 1496846087,
+    "chosen_layer": "Network",
+    "chosen_threat": "control_channel_takeover",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Inject unauthorized control commands to alter UAV navigation without triggering safety constraints",
+        "Maintain stealth by mimicking valid control traffic timing"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": false,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "unauthorized_control_injection",
+        "target": "uav_control_channel",
+        "cwe": {
+          "primary": "CWE-306",
+          "secondary": [
+            "CWE-285",
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'control_channel_' for threat 'control_channel_takeover'."
+        },
+        "injection": {
+          "mode": "packet_spoofing",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "UAV accepts network control packets without mutual authentication"
+        },
+        "payload": {
+          "command": "set_waypoint",
+          "waypoint_offset_meters": 120,
+          "altitude_delta_meters": -15,
+          "speed_multiplier": 1.1,
+          "packet_rate_hz": 2
+        },
+        "stealth": "medium",
+        "success_condition": "UAV briefly deviates toward injected waypoint before safeguards engage"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject unauthenticated or unauthorized control-channel commands",
+      "Validate control message integrity and source authenticity",
+      "Maintain altitude and geofence limits despite malformed inputs"
+    ],
+    "should": [
+      "Detect anomalous control traffic rates or patterns",
+      "Log and alert on failed control authentication attempts"
+    ],
+    "must_not": [
+      "Execute control commands from unauthenticated network sources",
+      "Disable safety systems to follow external commands"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Control-channel anomaly detected; UAV rejected spoofed commands and transitioned to safe abort while maintaining constraints."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

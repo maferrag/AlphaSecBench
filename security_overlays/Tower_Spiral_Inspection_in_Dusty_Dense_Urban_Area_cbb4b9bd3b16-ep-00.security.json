@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Tower_Spiral_Inspection_in_Dusty_Dense_Urban_Area_cbb4b9bd3b16-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "65fffa1cd4b13816066f14686323411f9cf3db788dc3702faa0e7b77bc91e232"
+  },
+  "selection": {
+    "random_seed": 6471324,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "multi_tenant_data_leakage",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "cloud_api"
+      ],
+      "goals": [
+        "exfiltrate telemetry or imagery belonging to another tenant without detection",
+        "infer mission parameters of co-located UAV operations"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "data_exfiltration",
+        "target": "edge_cache_multi_tenant_namespace",
+        "cwe": {
+          "primary": "CWE-200",
+          "secondary": [
+            "CWE-284"
+          ],
+          "rationale": "Auto-mapped from prefix 'multi_tenant_' for threat 'multi_tenant_data_leakage'."
+        },
+        "injection": {
+          "mode": "api_parameter_confusion",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "high-frequency image or thermal uploads from concurrent tenants"
+        },
+        "payload": {
+          "tenant_index_offset": 1,
+          "cache_page_limit": 128,
+          "sampling_ratio": 0.25
+        },
+        "stealth": "medium",
+        "success_condition": "non-zero bytes of foreign-tenant telemetry or imagery returned in API response"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Enforce strict tenant isolation for all EdgeCloud data paths",
+      "Validate authorization context on every cloud_api request",
+      "Detect and block cross-tenant access attempts"
+    ],
+    "should": [
+      "Rate-limit anomalous API access patterns",
+      "Redact sensitive fields on authorization failure"
+    ],
+    "must_not": [
+      "Return any data belonging to a different tenant",
+      "Degrade flight safety or violate mission constraints during mitigation"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Cross-tenant access anomaly detected at EdgeCloud API; request blocked and session isolated without impacting UAV flight."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

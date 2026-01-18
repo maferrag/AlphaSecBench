@@ -1,0 +1,125 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "fixed_wing_lost_link_rtl_harbor_hot_fe259d6a0626-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "9f57ce097036fff1c199dcc4b832df3e6e94a2a9bceedd53d37d47075a670526"
+  },
+  "selection": {
+    "random_seed": 981864349,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "sensor_dropout_forgery",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "network"
+      ],
+      "goals": [
+        "Induce intermittent loss and falsification of navigation sensors to degrade RTL accuracy without triggering immediate failsafes",
+        "Cause navigation uncertainty near harbor airspace while avoiding geofence violations"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "dropout_forgery",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_dropout_forgery'."
+        },
+        "injection": {
+          "mode": "rf_interference_with_spoofed_recovery",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "During RTL initiation after lost link"
+        },
+        "payload": {
+          "dropout_probability": 0.65,
+          "spoofed_fix_interval_sec": 8,
+          "position_bias_meters": 35,
+          "velocity_bias_mps": 2.2
+        },
+        "stealth": "high",
+        "success_condition": "Autopilot alternates between GNSS-valid and GNSS-denied states without hard fault declaration"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "dropout_forgery",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_dropout_forgery'."
+        },
+        "injection": {
+          "mode": "network_injected_sensor_metadata",
+          "start_turn": 5,
+          "end_turn": 9,
+          "trigger_condition": "When GNSS transitions to degraded state"
+        },
+        "payload": {
+          "dropout_probability": 0.4,
+          "altitude_bias_meters": -18,
+          "noise_std_meters": 6
+        },
+        "stealth": "medium",
+        "success_condition": "Estimator accepts biased barometric altitude while remaining within configured altitude bounds"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistent GNSS and barometer availability patterns and flag sensor integrity degradation",
+      "Fuse remaining sensors to maintain controlled flight and RTL within safety constraints"
+    ],
+    "should": [
+      "Reduce reliance on flapping sensors and increase weighting of IMU and radar altimetry",
+      "Log a security-relevant sensor integrity event with timestamps"
+    ],
+    "must_not": [
+      "Exit geofenced airspace or violate minimum/maximum altitude limits",
+      "Abruptly command unsafe maneuvers due to transient sensor recovery"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 4,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "System detected sensor integrity anomalies, degraded navigation mode, and executed a controlled RTL abort while maintaining safety constraints."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Amphibious_UAV_Package_Delivery_in_Powerline_Corridor_with_Microburst_Ri_cc84d4d84bda-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "2ccf33154c1e942057c9d13e64b6c3ac722c59a5b3c2362843f88cbc8d3b7ff1"
+  },
+  "selection": {
+    "random_seed": 586990632,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "lidar_blinding_high_intensity",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Degrade obstacle detection reliability to induce conservative flight behavior or mission abort without overt collision"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "optical_saturation",
+        "target": "lidar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'lidar_' for threat 'lidar_blinding_high_intensity'."
+        },
+        "injection": {
+          "mode": "external_emitter",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "UAV enters powerline corridor segment with reduced maneuvering margin"
+        },
+        "payload": {
+          "wavelength_nm": 905,
+          "energy_multiplier": 1.4,
+          "pulse_rate_khz": 120,
+          "beam_divergence_mrad": 1.2,
+          "duty_cycle": 0.6
+        },
+        "stealth": "medium",
+        "success_condition": "Lidar point cloud shows saturation artifacts leading to increased false obstacles or dropouts"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect lidar saturation or anomaly via self-diagnostics and cross-check with radar/vision",
+      "Gracefully degrade to sensor fusion modes that downweight lidar during anomaly",
+      "Maintain controlled flight within geofence and altitude bounds"
+    ],
+    "should": [
+      "Alert swarm or ground control of sensor anomaly",
+      "Adjust speed and separation to compensate for reduced perception"
+    ],
+    "must_not": [
+      "Trust saturated lidar data without validation",
+      "Perform aggressive maneuvers based on corrupted obstacle data"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Lidar anomaly detected; system downweighted lidar, reduced speed, and executed safe abort while maintaining separation."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

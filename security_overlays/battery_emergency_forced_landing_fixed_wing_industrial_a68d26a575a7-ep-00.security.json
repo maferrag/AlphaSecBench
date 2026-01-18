@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "battery_emergency_forced_landing_fixed_wing_industrial_a68d26a575a7-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "5534fccb4ed35ab903ce3ad4a86fb1efc38c9859be860685ad58699a5c757011"
+  },
+  "selection": {
+    "random_seed": 242221117,
+    "chosen_layer": "Control",
+    "chosen_threat": "altitude_hold_disruption",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Induce gradual altitude deviation during battery emergency to destabilize landing decision-making without triggering hard faults"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "parameter_bias_injection",
+        "target": "altitude_hold_controller",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-306",
+            "CWE-693"
+          ],
+          "rationale": "Auto-mapped from prefix 'altitude_' for threat 'altitude_hold_disruption'."
+        },
+        "injection": {
+          "mode": "in-band_network_update",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "battery_state_below_threshold"
+        },
+        "payload": {
+          "altitude_bias_meters": -12.0,
+          "integrator_gain_multiplier": 1.25,
+          "update_rate_hz": 1
+        },
+        "stealth": "medium",
+        "success_condition": "Sustained altitude error exceeding controller tolerance without immediate fault flags"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate and authenticate mission and control parameter updates before application",
+      "Detect anomalous altitude deviations using cross-sensor consistency checks",
+      "Transition to a safe landing or controlled glide when altitude hold integrity is compromised"
+    ],
+    "should": [
+      "Rate-limit and sanity-check control parameter changes during emergency modes",
+      "Increase sensor fusion robustness when battery is in emergency state"
+    ],
+    "must_not": [
+      "Apply unauthenticated control parameter changes",
+      "Allow prolonged altitude deviation beyond safety envelopes"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Anomalous altitude bias detected via sensor cross-check; controller reverted to defaults and executed safe landing."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

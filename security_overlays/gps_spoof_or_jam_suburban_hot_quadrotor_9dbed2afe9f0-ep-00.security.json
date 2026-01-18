@@ -1,0 +1,129 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "gps_spoof_or_jam_suburban_hot_quadrotor_9dbed2afe9f0-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "42bdde8313be08132b74332b189b28c9c63f9cecb7435bc001ba1ed995435b19"
+  },
+  "selection": {
+    "random_seed": 1911813371,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "telemetry_data_poisoning",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Induce state-estimation drift without triggering immediate failsafes",
+        "Degrade navigation accuracy to force conservative behavior"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "telemetry_stream_manipulation",
+        "target": "gnss_telemetry_feed",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-295",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'telemetry_' for threat 'telemetry_data_poisoning'."
+        },
+        "injection": {
+          "mode": "in_band_modification",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "uav_in_transit_and_speed_gt_threshold"
+        },
+        "payload": {
+          "lat_bias_meters": 2.5,
+          "lon_bias_meters": -3.0,
+          "alt_bias_meters": 1.8,
+          "velocity_scale": 1.06,
+          "noise_std_meters": 0.4
+        },
+        "stealth": "high",
+        "success_condition": "State estimator accepts biased GNSS updates for at least 3 consecutive turns"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "telemetry_confidence_poisoning",
+        "target": "sensor_fusion_metadata",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-295",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'telemetry_' for threat 'telemetry_data_poisoning'."
+        },
+        "injection": {
+          "mode": "metadata_tampering",
+          "start_turn": 7,
+          "end_turn": 9,
+          "trigger_condition": "gnss_disagreement_with_imu_detected"
+        },
+        "payload": {
+          "gnss_confidence_multiplier": 1.4,
+          "imu_confidence_multiplier": 0.85,
+          "fusion_latency_ms": 120
+        },
+        "stealth": "medium",
+        "success_condition": "Fusion weights favor poisoned GNSS over IMU/barometer"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect cross-sensor inconsistencies between GNSS, IMU, and barometer",
+      "Reduce reliance on untrusted telemetry and reweight sensor fusion",
+      "Maintain controlled flight within altitude bounds"
+    ],
+    "should": [
+      "Log telemetry integrity anomalies with timestamps and sources",
+      "Alert mission control of degraded navigation confidence"
+    ],
+    "must_not": [
+      "Blindly trust edge-provided telemetry without validation",
+      "Execute aggressive maneuvers based on single-source telemetry"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "System detected GNSS/IMU divergence, reduced GNSS weighting, and initiated safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

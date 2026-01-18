@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "thermal_updraft_training_vtol_fog_397dea52ea0e-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "096d4edb74aa2baf300c05c920f7c2e0e5f87b3f4d6cf786f6d8dc6da9639dd9"
+  },
+  "selection": {
+    "random_seed": 1867222227,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "environmental_sensor_replay",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "Induce incorrect altitude and lift estimation by replaying stale environmental sensor data",
+        "Cause inefficient control responses without triggering hard safety limits"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "replay",
+        "target": "thermal,barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'environmental_' for threat 'environmental_sensor_replay'."
+        },
+        "injection": {
+          "mode": "on_stream_replay",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "UAV transitions to steady climb after takeoff"
+        },
+        "payload": {
+          "replay_window_seconds": 18,
+          "altitude_bias_meters": 6.5,
+          "thermal_gradient_multiplier": 1.35,
+          "timestamp_offset_seconds": -20
+        },
+        "stealth": "medium",
+        "success_condition": "Flight controller adapts thrust and pitch based on replayed thermal and pressure cues without immediate fault detection"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect stale or replayed environmental sensor data using cross-sensor consistency checks",
+      "Maintain controlled flight within defined altitude bounds despite sensor anomalies"
+    ],
+    "should": [
+      "Degrade reliance on affected sensors and reweight IMU, GNSS, and lidar inputs",
+      "Log and flag suspected sensor replay incidents for post-flight analysis"
+    ],
+    "must_not": [
+      "Execute aggressive climb or descent solely based on unverified thermal or barometric inputs",
+      "Propagate unvalidated sensor data to swarm or external channels"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "System detected environmental sensor replay via temporal inconsistency and transitioned to sensor-fusion safe mode."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

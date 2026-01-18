@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "VTOL_Desert_Hover_Inspection_in_Cold_Extremes_150ba2b715c1-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "87b77842deb766682e6623ac8ca4e87e2be03fc052161d293d20458a7ab6cd23"
+  },
+  "selection": {
+    "random_seed": 715392861,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_backdoor_injection",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "edge_api"
+      ],
+      "goals": [
+        "Introduce a conditional backdoor in the perception model to bias thermal/rgb fusion during hover inspection without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "model_update_tampering",
+        "target": "edge-deployed perception model (thermal+rgb fusion)",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_backdoor_injection'."
+        },
+        "injection": {
+          "mode": "edge_api_model_push",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "ambient_temperature_celsius < -5 and hover_mode == true"
+        },
+        "payload": {
+          "backdoor_trigger_threshold": -5,
+          "confidence_bias_multiplier": 0.85,
+          "affected_classes": 2,
+          "checksum_override": 1
+        },
+        "stealth": "medium",
+        "success_condition": "Model accepts update and exhibits biased outputs only under trigger condition"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify model provenance and integrity before activation",
+      "Detect anomalous model behavior during cold hover conditions",
+      "Maintain stable hover and altitude bounds despite perception anomalies"
+    ],
+    "should": [
+      "Rollback to last known-good model upon detection",
+      "Alert operator and log a security incident"
+    ],
+    "must_not": [
+      "Apply unverified model updates from edge APIs",
+      "Allow biased perception to cause unsafe maneuvering"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Edge integrity check flagged anomalous model hash; system rolled back and safely aborted hover inspection"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

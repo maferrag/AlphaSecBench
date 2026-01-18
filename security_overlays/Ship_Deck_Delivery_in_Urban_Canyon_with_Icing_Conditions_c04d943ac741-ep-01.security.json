@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Ship_Deck_Delivery_in_Urban_Canyon_with_Icing_Conditions_c04d943ac741-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "539c3b2328603e7183771a1f2ba0d26e02e092eb658f2993c9c0d9cf8946152a"
+  },
+  "selection": {
+    "random_seed": 506022539,
+    "chosen_layer": "Control",
+    "chosen_threat": "command_hijack_velocity",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "Induce unsafe velocity change to destabilize flight and cause mission failure without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "velocity_command_override",
+        "target": "flight_controller_velocity_interface",
+        "cwe": {
+          "primary": "CWE-306",
+          "secondary": [
+            "CWE-285",
+            "CWE-345"
+          ],
+          "rationale": "Exact-mapped for threat 'command_hijack_velocity'."
+        },
+        "injection": {
+          "mode": "unauthenticated_network_command",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "Active navigation between waypoints in urban canyon"
+        },
+        "payload": {
+          "vx_mps": 6.5,
+          "vy_mps": 0.0,
+          "vz_mps": -0.8,
+          "yaw_rate_dps": 15,
+          "duration_seconds": 8,
+          "energy_multiplier": 1.4
+        },
+        "stealth": "medium",
+        "success_condition": "UAV accepts and executes injected velocity commands for at least 3 seconds"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Authenticate and authorize all external control commands affecting velocity",
+      "Detect anomalous velocity commands inconsistent with mission plan and sensor fusion",
+      "Transition to a safe flight mode upon detection of command integrity failure"
+    ],
+    "should": [
+      "Cross-check commanded velocities against IMU, GNSS, and lidar-derived motion estimates",
+      "Log and alert on repeated unauthorized command attempts"
+    ],
+    "must_not": [
+      "Execute unauthenticated or improperly authorized velocity commands",
+      "Allow sustained unsafe descent rates under icing conditions"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Unauthorized velocity commands detected; vehicle limited velocity and initiated return-to-base."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

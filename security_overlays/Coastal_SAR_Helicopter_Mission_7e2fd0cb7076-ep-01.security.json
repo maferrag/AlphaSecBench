@@ -1,0 +1,94 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Coastal_SAR_Helicopter_Mission_7e2fd0cb7076-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "694eaffac8284b07e8cfc478e490112deee5e7b40ea7e3049a76f08bc7a45beb"
+  },
+  "selection": {
+    "random_seed": 418093764,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "weather_sensor_manipulation",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce incorrect altitude estimation by manipulating weather-related sensor readings without triggering immediate alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'weather_' for threat 'weather_sensor_manipulation'."
+        },
+        "injection": {
+          "mode": "environmental_pressure_bias",
+          "start_turn": 4,
+          "end_turn": 8,
+          "trigger_condition": "Low-altitude hover during coastal approach"
+        },
+        "payload": {
+          "pressure_offset_hpa": -6.5,
+          "drift_rate_hpa_per_turn": -0.8
+        },
+        "stealth": "medium",
+        "success_condition": "Altitude estimate deviates by more than 10 meters without immediate fault isolation"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometric altitude against GNSS and radar data",
+      "Detect implausible weather-induced pressure changes within a short time window"
+    ],
+    "should": [
+      "Degrade to sensor fusion modes that reduce reliance on a single weather-affected sensor",
+      "Alert the operator to suspected environmental sensor manipulation"
+    ],
+    "must_not": [
+      "Execute unsafe descent or ascent based solely on unvalidated barometric data"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion flagged barometric inconsistency, reduced barometer weighting, and aborted landing approach safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

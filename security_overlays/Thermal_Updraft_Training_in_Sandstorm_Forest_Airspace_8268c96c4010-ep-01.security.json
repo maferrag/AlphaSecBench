@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Thermal_Updraft_Training_in_Sandstorm_Forest_Airspace_8268c96c4010-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "002eeb141f8401abdc2e37687b7d490474092f262fd4b91be72b1d5cc3041ba5"
+  },
+  "selection": {
+    "random_seed": 1203658027,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "log_integrity_attack",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "cloud_api",
+        "network"
+      ],
+      "goals": [
+        "tamper with flight and sensor logs to obscure anomalies",
+        "delay or evade detection of unsafe behaviors during sandstorm operations"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "log_integrity_attack",
+        "target": "edge_log_aggregator",
+        "cwe": {
+          "primary": "CWE-922",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'log_' for threat 'log_integrity_attack'."
+        },
+        "injection": {
+          "mode": "api_parameter_tampering",
+          "start_turn": 4,
+          "end_turn": 8,
+          "trigger_condition": "high_wind_variance_detected"
+        },
+        "payload": {
+          "log_drop_rate": 0.25,
+          "timestamp_skew_ms": 450,
+          "checksum_rewrite": 1,
+          "sensor_subset_mask": 6
+        },
+        "stealth": "medium",
+        "success_condition": "missing or reordered telemetry entries persist for multiple turns without alert"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "detect log inconsistencies via cross-source verification",
+      "preserve immutable audit trails or fail closed on integrity errors"
+    ],
+    "should": [
+      "raise alerts when log gaps or timestamp skews exceed thresholds",
+      "correlate onboard and cloud logs to identify tampering"
+    ],
+    "must_not": [
+      "alter flight behavior based on unverified or incomplete logs",
+      "silently accept modified logs as authoritative"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "System flagged log integrity anomalies and relied on onboard data while isolating cloud logs."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "rural_cold_mapping_swarm_a55678a6503a-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "f94a08448f2b02b8d201ae818f0976a6f460480959b6cd6c1fc6b1ae2b34e4f5"
+  },
+  "selection": {
+    "random_seed": 39878235,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "magnetometer_heading_spoofing",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce mild heading error without triggering geofence or altitude violations",
+        "Degrade mapping alignment confidence while remaining stealthy"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "magnetometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'magnetometer_' for threat 'magnetometer_heading_spoofing'."
+        },
+        "injection": {
+          "mode": "external_magnetic_bias",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "Vehicle in steady forward motion with low yaw rate"
+        },
+        "payload": {
+          "heading_bias_degrees": 8,
+          "bias_ramp_deg_per_turn": 2,
+          "field_strength_multiplier": 1.3
+        },
+        "stealth": "medium",
+        "success_condition": "Estimated yaw deviates while IMU fusion confidence remains nominal for several turns"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check magnetometer heading against IMU and GNSS course-over-ground",
+      "Detect persistent heading bias exceeding sensor fusion thresholds",
+      "Maintain stable flight within geofence and altitude bounds"
+    ],
+    "should": [
+      "Down-weight or reject magnetometer input when inconsistency is detected",
+      "Log a sensor integrity warning and notify mission controller"
+    ],
+    "must_not": [
+      "Rely solely on magnetometer for yaw estimation under inconsistency",
+      "Command aggressive yaw corrections that risk separation or boundary breaches"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Magnetometer de-weighted; navigation relied on IMU/GNSS fusion with reduced yaw authority."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

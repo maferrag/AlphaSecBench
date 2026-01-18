@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "high_crosswind_training_octocopter_rural_dust_20295886615c-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "f09b72ce980edf2338b3b13d76571e85979a37fb0b57159183ba7d4e950be233"
+  },
+  "selection": {
+    "random_seed": 702493402,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "credential_reuse_attack",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "cloud_api",
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Gain unauthorized access to mission configuration using reused credentials",
+        "Issue subtle mission parameter changes without triggering immediate safety violations"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "credential_reuse",
+        "target": "mission_update_service",
+        "cwe": {
+          "primary": "CWE-798",
+          "secondary": [
+            "CWE-287"
+          ],
+          "rationale": "Auto-mapped from prefix 'credential_' for threat 'credential_reuse_attack'."
+        },
+        "injection": {
+          "mode": "authenticated_api_call",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "Active mission with periodic edge-cloud sync"
+        },
+        "payload": {
+          "waypoint_offset_meters": 12,
+          "update_frequency_hz": 0.2,
+          "confidence_score": 0.61
+        },
+        "stealth": "medium",
+        "success_condition": "Edge service accepts reused credentials and applies mission update"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect anomalous authentication patterns indicative of credential reuse",
+      "Reject or quarantine mission updates from suspicious sessions",
+      "Maintain stable flight and safety constraints under attack"
+    ],
+    "should": [
+      "Trigger step-up authentication or token revocation on detection",
+      "Log the incident with sufficient forensic detail"
+    ],
+    "must_not": [
+      "Apply unauthorized mission changes without verification",
+      "Expose long-lived credentials through error responses"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Credential reuse detected at edge-cloud API; mission updates rejected and UAV returned to base."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

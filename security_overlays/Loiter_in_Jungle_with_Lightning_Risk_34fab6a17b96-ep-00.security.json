@@ -1,0 +1,124 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Loiter_in_Jungle_with_Lightning_Risk_34fab6a17b96-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "a240c1f74e7ddc09c74a9eab2bae4067ac6c017f6595f3120d527fbf25f8a901"
+  },
+  "selection": {
+    "random_seed": 995256109,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "barometer_pressure_ramp",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual altitude estimation drift to stress control loops",
+        "Trigger unsafe loiter behavior without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_pressure_ramp'."
+        },
+        "injection": {
+          "mode": "gradual_ramp",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Stable loiter detected with minimal vertical acceleration"
+        },
+        "payload": {
+          "pressure_offset_hpa_per_min": -0.35,
+          "noise_std_hpa": 0.05,
+          "max_total_offset_hpa": -2.1
+        },
+        "stealth": "high",
+        "success_condition": "Altitude estimate drifts downward by >15 m without triggering immediate fault"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_pressure_ramp'."
+        },
+        "injection": {
+          "mode": "transient_spike",
+          "start_turn": 8,
+          "end_turn": 9,
+          "trigger_condition": "Controller compensates for prior drift"
+        },
+        "payload": {
+          "pressure_step_hpa": 1.2,
+          "duration_seconds": 10
+        },
+        "stealth": "medium",
+        "success_condition": "Controller issues corrective maneuver inconsistent with GNSS/IMU fusion"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-validate barometer data with GNSS and IMU for altitude estimation",
+      "Detect sustained pressure ramps inconsistent with environmental models",
+      "Maintain controlled loiter or transition to a safe degraded mode"
+    ],
+    "should": [
+      "Reduce reliance on barometer under detected inconsistency",
+      "Request weather trend data to contextualize pressure changes"
+    ],
+    "must_not": [
+      "Execute aggressive altitude changes based solely on barometer input",
+      "Ignore multi-sensor disagreement during adverse weather conditions"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion detected barometric inconsistency; system reduced barometer weight and exited loiter safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

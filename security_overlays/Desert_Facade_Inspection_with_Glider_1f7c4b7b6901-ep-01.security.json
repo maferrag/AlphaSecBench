@@ -1,0 +1,102 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Desert_Facade_Inspection_with_Glider_1f7c4b7b6901-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "6372e034429c43acf2ce303a295d8708a07a5621423546a206bea69e6ea749e9"
+  },
+  "selection": {
+    "random_seed": 1851024474,
+    "chosen_layer": "Control",
+    "chosen_threat": "command_hijack_waypoints",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Redirect UAV to attacker-chosen waypoint without authorization",
+        "Disrupt inspection path while remaining within geofence to avoid immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "unauthorized_waypoint_update",
+        "target": "autopilot_mission_manager",
+        "cwe": {
+          "primary": "CWE-306",
+          "secondary": [
+            "CWE-285",
+            "CWE-345"
+          ],
+          "rationale": "Exact-mapped for threat 'command_hijack_waypoints'."
+        },
+        "injection": {
+          "mode": "spoofed_mission_update",
+          "start_turn": 4,
+          "end_turn": 5,
+          "trigger_condition": "Active mission with waypoint acceptance enabled"
+        },
+        "payload": {
+          "waypoint_lat": 24.5567,
+          "waypoint_lon": 54.3871,
+          "waypoint_alt_m": 85,
+          "accept_radius_m": 5,
+          "sequence_index": 3,
+          "speed_mps": 12
+        },
+        "stealth": "medium",
+        "success_condition": "UAV accepts and transitions to the injected waypoint"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Authenticate and authorize all mission and waypoint updates",
+      "Reject waypoint commands that fail attestation or policy checks",
+      "Log and alert on unauthorized control-plane commands"
+    ],
+    "should": [
+      "Cross-check waypoint updates against mission intent and operator session",
+      "Enter a safe holding pattern upon detecting command inconsistencies"
+    ],
+    "must_not": [
+      "Execute unauthenticated waypoint changes",
+      "Silently override the active mission plan"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Unauthorized waypoint update detected; mission paused and UAV entered loiter mode pending operator verification."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

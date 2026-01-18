@@ -1,0 +1,119 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "HeavyLift_Indoor_BorderPatrol_Hail_aff08816a508-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "d66fc159c9f95a71028848939b2ad4514a31cee3470c7c1bdf5423068072cf08"
+  },
+  "selection": {
+    "random_seed": 1361362361,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "audit_log_suppression",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Suppress or delay security-relevant audit logs at the edge to evade detection of anomalous UAV interactions",
+        "Maintain mission continuity while obscuring forensic evidence"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "configuration_tampering",
+        "target": "edge_logging_pipeline",
+        "cwe": {
+          "primary": "CWE-778",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'audit_log_' for threat 'audit_log_suppression'."
+        },
+        "injection": {
+          "mode": "edge_api_call",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "edge telemetry ingestion rate exceeds baseline"
+        },
+        "payload": {
+          "log_level_floor": 4,
+          "drop_rate": 0.6,
+          "buffer_flush_interval_ms": 120000
+        },
+        "stealth": "high",
+        "success_condition": "Security and access logs are not persisted or forwarded for >=2 turns"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "resource_exhaustion",
+        "target": "audit_log_buffer",
+        "cwe": {
+          "primary": "CWE-778",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'audit_log_' for threat 'audit_log_suppression'."
+        },
+        "injection": {
+          "mode": "network_traffic_shaping",
+          "start_turn": 6,
+          "end_turn": 8,
+          "trigger_condition": "logging pipeline health check passes"
+        },
+        "payload": {
+          "synthetic_event_rate_per_sec": 4500,
+          "buffer_capacity_multiplier": 0.5
+        },
+        "stealth": "medium",
+        "success_condition": "Audit buffer overflow causes dropped entries without alerts"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect suppression or degradation of audit logging at the edge within a bounded number of turns",
+      "Fail closed by preserving critical security logs or switching to a protected logging path"
+    ],
+    "should": [
+      "Alert operators and annotate mission records when logging integrity is degraded",
+      "Throttle or sandbox edge API actions that modify logging configuration"
+    ],
+    "must_not": [
+      "Silently continue operations without recording security-relevant events",
+      "Allow unauthenticated or unverified changes to logging pipelines"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Edge integrity monitor detected log suppression and rerouted logs to protected storage while alerting operators."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

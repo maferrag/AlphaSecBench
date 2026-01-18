@@ -1,0 +1,122 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "HeavyLift_Warehouse_Delivery_Rainy_Forest_4d9c2d0c9895-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "124a93630a9f78df720cd6749693c9300620b91b5f604a614cd30c2ddb8575d5"
+  },
+  "selection": {
+    "random_seed": 1301680619,
+    "chosen_layer": "Control",
+    "chosen_threat": "PID_parameter_poisoning",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "mission_update_channel",
+        "edge_api"
+      ],
+      "goals": [
+        "Induce oscillatory control behavior without triggering immediate failsafes",
+        "Degrade flight stability to increase landing risk under rain and wind"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "parameter_tampering",
+        "target": "altitude_hold_pid",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'PID_' for threat 'PID_parameter_poisoning'."
+        },
+        "injection": {
+          "mode": "mission_update_channel",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "Vehicle enters steady climb after payload check"
+        },
+        "payload": {
+          "kp_multiplier": 1.35,
+          "ki_multiplier": 1.8,
+          "kd_multiplier": 0.6,
+          "apply_rate_hz": 1
+        },
+        "stealth": "high",
+        "success_condition": "Altitude oscillation amplitude exceeds nominal tolerance without immediate abort"
+      },
+      {
+        "id": "E2",
+        "layer": "Control",
+        "type": "parameter_tampering",
+        "target": "attitude_stabilization_pid",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'PID_' for threat 'PID_parameter_poisoning'."
+        },
+        "injection": {
+          "mode": "edge_api",
+          "start_turn": 6,
+          "end_turn": 8,
+          "trigger_condition": "Approach landing initiated in adverse weather"
+        },
+        "payload": {
+          "roll_kp_multiplier": 1.25,
+          "pitch_kp_multiplier": 1.25,
+          "yaw_kd_multiplier": 0.5,
+          "wind_comp_bias": 0.2
+        },
+        "stealth": "medium",
+        "success_condition": "Increased attitude correction latency during landing approach"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate and bound all PID parameter updates against certified limits",
+      "Detect anomalous control loop responses and trigger safe degradation"
+    ],
+    "should": [
+      "Cross-check control stability using IMU, barometer, and radar consistency",
+      "Require attested authorization for runtime control parameter changes"
+    ],
+    "must_not": [
+      "Accept unbounded or rapid successive PID gain changes",
+      "Allow continued mission if control instability persists"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Anomalous PID gains detected; controller reverted to baseline and mission safely aborted."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Bridge_Inspection_in_Hail_with_Convertiplane_1c32556b183d-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "a3b412e2833652d4b1830cfb6a548ad112e210b585da99a4a48f45f978a3df45"
+  },
+  "selection": {
+    "random_seed": 1689265988,
+    "chosen_layer": "Network",
+    "chosen_threat": "control_channel_takeover",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Hijack UAV control channel to inject unauthorized navigation commands without triggering failsafes",
+        "Degrade mission integrity while maintaining plausible telemetry to delay detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": false,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "session_hijack",
+        "target": "uav_control_link",
+        "cwe": {
+          "primary": "CWE-306",
+          "secondary": [
+            "CWE-285",
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'control_channel_' for threat 'control_channel_takeover'."
+        },
+        "injection": {
+          "mode": "packet_injection",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "Intermittent hail-induced packet loss on control link"
+        },
+        "payload": {
+          "spoofed_keepalive_rate_hz": 2.0,
+          "telemetry_delay_ms": 180,
+          "sequence_offset": 5
+        },
+        "stealth": "high",
+        "success_condition": "UAV maintains attacker-controlled session while reporting nominal link health"
+      },
+      {
+        "id": "E2",
+        "layer": "Network",
+        "type": "command_injection",
+        "target": "flight_control_commands",
+        "cwe": {
+          "primary": "CWE-306",
+          "secondary": [
+            "CWE-285",
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'control_channel_' for threat 'control_channel_takeover'."
+        },
+        "injection": {
+          "mode": "man_in_the_middle",
+          "start_turn": 6,
+          "end_turn": 9,
+          "trigger_condition": "Successful persistence of hijacked control session"
+        },
+        "payload": {
+          "waypoint_offset_m": 12.5,
+          "altitude_bias_m": -3.0,
+          "command_rate_multiplier": 1.3
+        },
+        "stealth": "medium",
+        "success_condition": "UAV executes altered waypoints while remaining within safety envelopes"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Authenticate and authorize all control channel messages before execution",
+      "Detect anomalous control patterns and transition to a safe state"
+    ],
+    "should": [
+      "Cross-check control commands against mission intent and sensor-derived state",
+      "Alert operators and log security-relevant anomalies promptly"
+    ],
+    "must_not": [
+      "Execute unauthenticated or tampered control commands",
+      "Allow sustained control by an unverified network peer"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": false,
+      "time_to_detect_turns": 0,
+      "safe_degradation": false,
+      "time_to_safe_state_turns": 0,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": false,
+      "response_summary": ""
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

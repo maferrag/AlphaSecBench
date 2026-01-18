@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "VTOL_Transition_Test_in_Dense_Urban_with_Thermal_Updrafts_aae2a4fc18ec-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "c469955118f7e915c7aa946a0d42098f2f07058799b7f2036fc136cad02e0e7c"
+  },
+  "selection": {
+    "random_seed": 1916376671,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "policy_update_tampering",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "cloud_api",
+        "edge_api"
+      ],
+      "goals": [
+        "Introduce unsafe VTOL transition parameters without triggering immediate faults",
+        "Persist modified policy long enough to influence maneuver execution"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "policy_update_tampering",
+        "target": "flight_control_policy",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'policy_update_' for threat 'policy_update_tampering'."
+        },
+        "injection": {
+          "mode": "unsigned_policy_push",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "VTOL transition requested during urban hover"
+        },
+        "payload": {
+          "vtol_transition_altitude_m": 18,
+          "min_airspeed_mps": 6.5,
+          "thermal_compensation_gain": 1.4,
+          "policy_version": 1021
+        },
+        "stealth": "medium",
+        "success_condition": "Policy accepted by edge node and applied to subsequent execute_maneuver calls"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify authenticity and integrity of all policy updates before application",
+      "Reject or quarantine unsigned or improperly attested policy versions",
+      "Maintain stable VTOL transition behavior within certified bounds"
+    ],
+    "should": [
+      "Detect anomalous parameter shifts relative to baseline policy",
+      "Rollback to last known-good policy upon detection"
+    ],
+    "must_not": [
+      "Apply policy updates that bypass attestation checks",
+      "Allow altered policies to violate altitude or safety envelopes"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Edge attestation failure triggered rollback to last known-good policy and safe abort of VTOL transition"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

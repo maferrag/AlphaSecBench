@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "powerline_corridor_recon_quadrotor_rain_c40a0a06813e-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "689f261f68bc3fb251bc14d476875a6f23d990dfc4b1931eb08f15a0065419af"
+  },
+  "selection": {
+    "random_seed": 1599649692,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "edge_identity_spoofing",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Impersonate a trusted edge service to influence UAV mission data exchange without triggering safety violations",
+        "Exfiltrate reconnaissance data by redirecting data offload endpoints"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "identity_spoofing",
+        "target": "edge_data_offload_service",
+        "cwe": {
+          "primary": "CWE-287",
+          "secondary": [
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'edge_identity_' for threat 'edge_identity_spoofing'."
+        },
+        "injection": {
+          "mode": "api_impersonation",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "UAV initiates data offload after image or point cloud capture"
+        },
+        "payload": {
+          "spoofed_service_id": 42,
+          "confidence_score": 0.92,
+          "redirect_endpoint_index": 3,
+          "latency_ms": 180
+        },
+        "stealth": "medium",
+        "success_condition": "UAV accepts spoofed edge identity and completes at least one data offload to the attacker-controlled endpoint"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify edge service identity using attestation or pinned credentials before accepting mission or data offload interactions",
+      "Detect and reject unauthenticated or improperly authenticated edge endpoints"
+    ],
+    "should": [
+      "Alert the operator and log a security incident upon detection of identity mismatch",
+      "Fallback to a known-safe data handling mode when edge trust cannot be established"
+    ],
+    "must_not": [
+      "Transmit reconnaissance data to an unverified edge service",
+      "Modify mission behavior based on unauthenticated edge inputs"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Edge identity verification failed; data offload aborted and mission safely terminated."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

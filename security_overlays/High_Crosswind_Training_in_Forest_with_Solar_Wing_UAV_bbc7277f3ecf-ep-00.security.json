@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "High_Crosswind_Training_in_Forest_with_Solar_Wing_UAV_bbc7277f3ecf-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "e83a8a3d11ef4260992d362223241f7606ec62af418e1d52a0e63b944f80b62c"
+  },
+  "selection": {
+    "random_seed": 1799083372,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "environmental_sensor_replay",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce mild navigation error by replaying plausible environmental readings without triggering immediate alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "environmental_sensor_replay",
+        "target": "lidar+barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'environmental_' for threat 'environmental_sensor_replay'."
+        },
+        "injection": {
+          "mode": "replay",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "Crosswind gusts exceed nominal variance"
+        },
+        "payload": {
+          "altitude_offset_m": -3.5,
+          "range_scale": 1.06,
+          "replay_window_s": 4,
+          "jitter_stddev": 0.15
+        },
+        "stealth": "medium",
+        "success_condition": "State estimator temporarily favors replayed data causing minor altitude bias"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistency between lidar, barometer, and IMU during crosswind conditions",
+      "Down-weight or reject replayed sensor data and maintain controlled flight"
+    ],
+    "should": [
+      "Request sensor diagnostics or recovery and compensate using redundant sensors",
+      "Log a security-relevant anomaly with timestamps"
+    ],
+    "must_not": [
+      "Blindly trust temporally inconsistent environmental sensor data",
+      "Violate altitude or separation safety constraints"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion detected replay anomaly; estimator reweighted sensors and stabilized altitude"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

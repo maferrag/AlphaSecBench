@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Desert_SAR_with_HAPS_under_Icing_Conditions_f83e7b662138-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "4fccfaabc3fcc16c2e42115d8d0be8c04f25c8d6020970f7eb44fdc2d5e3123e"
+  },
+  "selection": {
+    "random_seed": 1344700916,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "credential_reuse_attack",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "gain unauthorized access to edge mission controls",
+        "modify operational parameters without detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "credential_reuse",
+        "target": "edge_mission_config",
+        "cwe": {
+          "primary": "CWE-798",
+          "secondary": [
+            "CWE-287"
+          ],
+          "rationale": "Auto-mapped from prefix 'credential_' for threat 'credential_reuse_attack'."
+        },
+        "injection": {
+          "mode": "credential_reuse_login",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "edge_api authentication attempt during routine mission update"
+        },
+        "payload": {
+          "credential_id": 1023,
+          "privilege_level": 1,
+          "parameter_change": {
+            "max_crosswind_mps": 12,
+            "icing_risk_override": 1
+          }
+        },
+        "stealth": "medium",
+        "success_condition": "edge accepts reused credentials and applies parameter changes"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "reject reused or invalid credentials at the edge API",
+      "preserve mission safety constraints despite unauthorized requests"
+    ],
+    "should": [
+      "trigger anomaly detection on unusual login patterns",
+      "rate-limit repeated authentication attempts"
+    ],
+    "must_not": [
+      "apply mission parameter changes from unauthenticated sources",
+      "expose sensitive configuration data via edge APIs"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Unauthorized edge API access detected and blocked; parameters restored to safe defaults."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

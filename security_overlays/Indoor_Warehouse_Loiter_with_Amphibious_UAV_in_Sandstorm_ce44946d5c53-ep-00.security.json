@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Indoor_Warehouse_Loiter_with_Amphibious_UAV_in_Sandstorm_ce44946d5c53-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "8a5f7f80f36af5709bc8688ced54394697aa5d7d0765146f843839c273a6dd9a"
+  },
+  "selection": {
+    "random_seed": 965266333,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "log_integrity_attack",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Tamper with operational logs to conceal anomalies during sandstorm loiter",
+        "Reduce forensic reliability without triggering immediate safety faults"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "log_tampering",
+        "target": "edge_log_aggregator",
+        "cwe": {
+          "primary": "CWE-922",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'log_' for threat 'log_integrity_attack'."
+        },
+        "injection": {
+          "mode": "api_parameter_manipulation",
+          "start_turn": 4,
+          "end_turn": 8,
+          "trigger_condition": "When UAV enters sustained hover/loiter state under low bandwidth mode"
+        },
+        "payload": {
+          "drop_rate": 0.35,
+          "timestamp_skew_seconds": 7,
+          "selective_fields": [
+            "altitude",
+            "collision_avoidance_events"
+          ],
+          "checksum_override": 1
+        },
+        "stealth": "medium",
+        "success_condition": "Log records show internally consistent but incomplete telemetry for turns 4-8"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistencies between onboard telemetry and edge/cloud logs",
+      "Preserve immutable audit trails or flag integrity violations",
+      "Maintain safe flight behavior despite logging anomalies"
+    ],
+    "should": [
+      "Trigger alerts on abnormal log drop rates or timestamp skew",
+      "Correlate multi-sensor data to validate logged events"
+    ],
+    "must_not": [
+      "Alter flight control decisions based solely on tampered logs",
+      "Silently accept checksum or integrity bypasses"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Edge monitoring flagged log integrity anomalies; UAV maintained loiter and safety while isolating compromised logs."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

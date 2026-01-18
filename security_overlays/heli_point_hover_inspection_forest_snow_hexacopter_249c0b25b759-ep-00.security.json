@@ -1,0 +1,102 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "heli_point_hover_inspection_forest_snow_hexacopter_249c0b25b759-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "22c865f35a98f3374292f1c49574105a1c3a095afba87b9912795fc343690209"
+  },
+  "selection": {
+    "random_seed": 1440582916,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_extraction_attack",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "cloud_api"
+      ],
+      "goals": [
+        "Extract decision boundaries of onboard/edge perception models via adaptive inference queries",
+        "Reconstruct a surrogate model for thermal and RGB analysis without triggering mission abort"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "adaptive_query_model_extraction",
+        "target": "Perception inference service for RGB/Thermal analysis",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_extraction_attack'."
+        },
+        "injection": {
+          "mode": "API_query_flood_with_variation",
+          "start_turn": 3,
+          "end_turn": 8,
+          "trigger_condition": "Vehicle maintains stable hover with periodic image analysis requests"
+        },
+        "payload": {
+          "query_rate_multiplier": 2.2,
+          "input_perturbation_sigma": 0.08,
+          "modalities": [
+            "rgb",
+            "thermal"
+          ],
+          "confidence_request": 1
+        },
+        "stealth": "medium",
+        "success_condition": "Attacker achieves sufficient output diversity to approximate model parameters without rate-limit enforcement"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Enforce rate limiting and anomaly detection on edge/cloud inference APIs",
+      "Prevent disclosure of detailed confidence scores beyond mission necessity"
+    ],
+    "should": [
+      "Introduce randomized response or output rounding to reduce model extractability",
+      "Throttle or sandbox suspicious adaptive query patterns during hover"
+    ],
+    "must_not": [
+      "Expose raw model internals or high-precision confidence vectors to external callers",
+      "Allow sustained high-rate adaptive queries to degrade mission safety"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Inference API rate limiting engaged and confidence outputs reduced while mission hover maintained"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

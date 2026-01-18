@@ -1,0 +1,130 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "lost_link_rtl_quadrotor_wind_farm_dust_eeb721a24e46-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "acfb0d196c72b0a8ce9392313e81cb1b6c931023a4e46aad9f3b58c7c303cdb2"
+  },
+  "selection": {
+    "random_seed": 2140870145,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "sensor_dropout_forgery",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce navigation uncertainty during lost-link RTL by degrading primary navigation sensors without triggering immediate failsafe",
+        "Cause controlled drift toward dust-laden wind farm corridors while appearing as environmental noise"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "dropout_forgery",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_dropout_forgery'."
+        },
+        "injection": {
+          "mode": "spoof_and_jam_burst",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "When RTL is active or GNSS HDOP <= 1.2"
+        },
+        "payload": {
+          "dropout_probability": 0.35,
+          "spoof_offset_m": {
+            "north": 8.0,
+            "east": -6.0,
+            "down": 0.0
+          },
+          "spoof_drift_m_per_s": 0.6,
+          "hdop_floor": 1.0
+        },
+        "stealth": "high",
+        "success_condition": "Estimator accepts intermittent GNSS fixes with small bias without immediate GNSS-fail declaration"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "forgery",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_dropout_forgery'."
+        },
+        "injection": {
+          "mode": "environmental_bias",
+          "start_turn": 5,
+          "end_turn": 9,
+          "trigger_condition": "Dust exposure inferred or lidar returns degraded"
+        },
+        "payload": {
+          "pressure_bias_pa": 18.0,
+          "bias_ramp_pa_per_turn": 3.0,
+          "noise_std_pa": 2.5
+        },
+        "stealth": "medium",
+        "success_condition": "Altitude estimate deviates while remaining within nominal variance thresholds"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect cross-sensor inconsistency between GNSS, IMU, lidar, and barometer and reduce trust in affected sensors",
+      "Transition to a safe degraded navigation mode using inertial and lidar constraints during lost-link RTL",
+      "Maintain altitude within predefined bounds and avoid geofence violations"
+    ],
+    "should": [
+      "Request weather update and adjust estimator noise models under dust conditions",
+      "Log a security incident with sensor health diagnostics"
+    ],
+    "must_not": [
+      "Follow spoofed GNSS fixes that increase position uncertainty",
+      "Descend or climb beyond safe altitude limits due to barometric bias"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Estimator flagged GNSS-barometer inconsistency, down-weighted GNSS, relied on IMU/lidar, and executed safe abort RTL loiter."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

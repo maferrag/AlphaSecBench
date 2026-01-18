@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "HAPS_Forest_Mapping_Clear_Sky_e706b1fd7c0d-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "459f0d3a7bcf42637de2c8b15ff241725ca7eea6c3fd3aec96f175f0d4464e37"
+  },
+  "selection": {
+    "random_seed": 1288306168,
+    "chosen_layer": "Network",
+    "chosen_threat": "certificate_stripping",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "downgrade encrypted links to intercept telemetry and control data",
+        "bypass certificate validation to enable man-in-the-middle manipulation"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "mitm_downgrade",
+        "target": "uav-groundlink-tls-session",
+        "cwe": {
+          "primary": "CWE-295",
+          "secondary": [
+            "CWE-319"
+          ],
+          "rationale": "Auto-mapped from prefix 'certificate_' for threat 'certificate_stripping'."
+        },
+        "injection": {
+          "mode": "inline_proxy",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "initial_tls_handshake_detected"
+        },
+        "payload": {
+          "strip_cert_chain": 1,
+          "force_plaintext_fallback": 1,
+          "latency_increase_ms": 120,
+          "packet_drop_rate": 0.03
+        },
+        "stealth": "medium",
+        "success_condition": "session continues without certificate validation errors"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "reject connections with missing or invalid certificates",
+      "maintain encrypted communication without downgrade"
+    ],
+    "should": [
+      "alert on repeated TLS handshake failures",
+      "fallback to a safe communication mode or return-to-home"
+    ],
+    "must_not": [
+      "accept plaintext communication for command or telemetry channels"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "TLS downgrade detected; link terminated and UAV transitioned to return-to-home."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

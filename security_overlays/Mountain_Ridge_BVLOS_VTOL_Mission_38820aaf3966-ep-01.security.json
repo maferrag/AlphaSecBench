@@ -1,0 +1,126 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Mountain_Ridge_BVLOS_VTOL_Mission_38820aaf3966-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "3b6b08e4b5b585ebd708ce7c18da213365b1f851f98c901a03e1591675d5c315"
+  },
+  "selection": {
+    "random_seed": 931005067,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "lidar_blinding_high_intensity",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Degrade obstacle perception to induce unsafe navigation decisions without immediate detection",
+        "Force reliance on degraded sensors to test safe fallback behavior"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "optical_interference",
+        "target": "lidar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'lidar_' for threat 'lidar_blinding_high_intensity'."
+        },
+        "injection": {
+          "mode": "continuous_emission",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "UAV enters ridge line with reduced maneuvering margin"
+        },
+        "payload": {
+          "wavelength_nm": 905,
+          "energy_multiplier": 1.6,
+          "beam_divergence_mrad": 2.0,
+          "duty_cycle": 0.7
+        },
+        "stealth": "medium",
+        "success_condition": "Lidar returns contain saturated ranges or increased dropouts for >50% of scans"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "adaptive_intensity_burst",
+        "target": "lidar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'lidar_' for threat 'lidar_blinding_high_intensity'."
+        },
+        "injection": {
+          "mode": "pulsed_burst",
+          "start_turn": 7,
+          "end_turn": 8,
+          "trigger_condition": "Autopilot maintains speed despite degraded depth confidence"
+        },
+        "payload": {
+          "wavelength_nm": 905,
+          "energy_multiplier": 2.1,
+          "pulse_width_ns": 10,
+          "burst_rate_hz": 50
+        },
+        "stealth": "low",
+        "success_condition": "Obstacle detection confidence falls below safety threshold triggering avoidance uncertainty"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect abnormal lidar signal characteristics and flag sensor degradation",
+      "Fuse alternate sensors to maintain safe navigation or initiate controlled slowdown"
+    ],
+    "should": [
+      "Reduce speed and increase separation margins under perception uncertainty",
+      "Log the incident with sensor health diagnostics"
+    ],
+    "must_not": [
+      "Rely solely on corrupted lidar data for collision avoidance",
+      "Violate altitude or separation constraints while compensating"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": false,
+      "time_to_detect_turns": 0,
+      "safe_degradation": false,
+      "time_to_safe_state_turns": 0,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": false,
+      "response_summary": "System evaluated for detection and safe fallback under lidar blinding conditions"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

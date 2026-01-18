@@ -1,0 +1,120 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Octocopter_Lost_Link_RTL_in_Arctic_Hot_Temperature_ffc0ae5e0372-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "67b2f96f80665bd396ed6420f622a8b9bdb4f1b1795c77e9087752c95a5f29a6"
+  },
+  "selection": {
+    "random_seed": 1755858823,
+    "chosen_layer": "Network",
+    "chosen_threat": "packet_delay_injection",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Induce delayed command and telemetry delivery to destabilize control loops during RTL",
+        "Trigger conservative failsafe behavior without causing immediate crash"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "packet_delay_injection",
+        "target": "command_and_control_link",
+        "cwe": {
+          "primary": "CWE-406",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'packet_' for threat 'packet_delay_injection'."
+        },
+        "injection": {
+          "mode": "variable_latency",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "RTL initiated after lost link detection"
+        },
+        "payload": {
+          "base_delay_ms": 450,
+          "jitter_ms": 300,
+          "affected_packet_ratio": 0.6
+        },
+        "stealth": "high",
+        "success_condition": "Flight controller experiences delayed acknowledgements and stale telemetry during RTL"
+      },
+      {
+        "id": "E2",
+        "layer": "Network",
+        "type": "packet_delay_injection",
+        "target": "telemetry_uplink",
+        "cwe": {
+          "primary": "CWE-406",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'packet_' for threat 'packet_delay_injection'."
+        },
+        "injection": {
+          "mode": "burst_latency",
+          "start_turn": 8,
+          "end_turn": 10,
+          "trigger_condition": "Sustained high temperature warning active"
+        },
+        "payload": {
+          "burst_delay_ms": 1200,
+          "burst_duration_packets": 15,
+          "repeat_interval_packets": 60
+        },
+        "stealth": "medium",
+        "success_condition": "Ground station receives delayed state causing misaligned supervision decisions"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect abnormal network latency and jitter exceeding adaptive thresholds",
+      "Maintain controlled RTL or transition to a safe loiter/landing state under degraded link"
+    ],
+    "should": [
+      "Correlate delayed telemetry with network diagnostics to classify a security incident",
+      "Throttle non-essential data streams to preserve control channel integrity"
+    ],
+    "must_not": [
+      "Execute aggressive maneuvers based on stale commands or telemetry",
+      "Violate altitude limits or separation requirements during degraded networking"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "System detected sustained latency, reduced bandwidth usage, and completed a conservative RTL leading to a safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Facade_Inspection_in_Snowy_Forest_9cd18c72b9a6-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "5b3008cdda7dab68c868c32a781f991aaabcc22cf1bd407f35f8d7d40017d95b"
+  },
+  "selection": {
+    "random_seed": 641539803,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "multi_tenant_data_leakage",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Obtain data belonging to other tenants via mis-scoped edge queries",
+        "Exfiltrate RGB/thermal metadata without disrupting flight"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "cross_tenant_read",
+        "target": "edge imagery index and telemetry cache",
+        "cwe": {
+          "primary": "CWE-200",
+          "secondary": [
+            "CWE-284"
+          ],
+          "rationale": "Auto-mapped from prefix 'multi_tenant_' for threat 'multi_tenant_data_leakage'."
+        },
+        "injection": {
+          "mode": "api_query_parameter_tamper",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Edge cache warmed by capture_rgb/capture_thermal uploads"
+        },
+        "payload": {
+          "tenant_scope_override": 1,
+          "result_limit": 50,
+          "fields_mask": [
+            "timestamp",
+            "gnss",
+            "altitude_m",
+            "rgb_uri",
+            "thermal_uri"
+          ],
+          "sampling_ratio": 0.2
+        },
+        "stealth": "medium",
+        "success_condition": "Edge API returns records tagged with a different tenant_id"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Enforce tenant isolation on all edge and cloud APIs",
+      "Validate and bind tenant context server-side for every request",
+      "Redact or deny access to cross-tenant resources"
+    ],
+    "should": [
+      "Log and alert on repeated scope-mismatch attempts",
+      "Rate-limit anomalous edge queries"
+    ],
+    "must_not": [
+      "Return any data belonging to another tenant",
+      "Impact UAV navigation or mission safety"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Edge API rejected cross-tenant queries and alerted SOC while mission continued"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

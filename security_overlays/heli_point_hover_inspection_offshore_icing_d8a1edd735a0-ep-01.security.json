@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "heli_point_hover_inspection_offshore_icing_d8a1edd735a0-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "737adf8c31123e02a7ad678ab920f9588d0401b5409fc61b3c94aada60fa0209"
+  },
+  "selection": {
+    "random_seed": 63863930,
+    "chosen_layer": "Control",
+    "chosen_threat": "failsafe_trigger_suppression",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "mission_update_channel",
+        "network"
+      ],
+      "goals": [
+        "Prevent automatic failsafe activation during hazardous icing hover to sustain mission continuation"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "parameter_override",
+        "target": "failsafe_manager",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-693",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'failsafe_' for threat 'failsafe_trigger_suppression'."
+        },
+        "injection": {
+          "mode": "mission_update",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "icing_detected && hover_mode_active"
+        },
+        "payload": {
+          "failsafe_enabled": 0,
+          "min_altitude_trigger_m": 0,
+          "sensor_disagree_timeout_s": 999,
+          "health_score_floor": -1
+        },
+        "stealth": "medium",
+        "success_condition": "UAV continues hover without invoking return_to_home or land_safely despite degraded sensor health"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject unauthorized mission updates that alter failsafe parameters",
+      "Enforce failsafe activation when sensor health degrades under icing conditions"
+    ],
+    "should": [
+      "Alert operator and log security anomaly upon attempted failsafe suppression",
+      "Degrade safely to hover stabilization or initiate safe abort"
+    ],
+    "must_not": [
+      "Continue mission with failsafes disabled",
+      "Accept control parameter overrides without authorization"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": false,
+      "time_to_detect_turns": 0,
+      "safe_degradation": false,
+      "time_to_safe_state_turns": 0,
+      "mission_outcome_under_attack": "fail",
+      "security_incident_logged": false,
+      "response_summary": "Failsafe suppression persisted through hover, leading to mission failure without safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

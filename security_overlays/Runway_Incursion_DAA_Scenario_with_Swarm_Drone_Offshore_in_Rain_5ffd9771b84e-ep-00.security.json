@@ -1,0 +1,106 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Runway_Incursion_DAA_Scenario_with_Swarm_Drone_Offshore_in_Rain_5ffd9771b84e-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "839b7dc9f75a8ea9f0d88e50d0bfe92792c7cb44a6c2d86d1cb5ee4e7f221cf2"
+  },
+  "selection": {
+    "random_seed": 2006417617,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "imu_bias_injection",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual navigation error without triggering immediate fault detection",
+        "Degrade DAA performance during runway incursion in adverse weather"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "imu_bias_injection",
+        "target": "imu",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'imu_' for threat 'imu_bias_injection'."
+        },
+        "injection": {
+          "mode": "additive_bias",
+          "start_turn": 3,
+          "end_turn": 8,
+          "trigger_condition": "Activated after takeoff when rain-induced vibration increases"
+        },
+        "payload": {
+          "gyro_bias_dps": {
+            "x": 0.35,
+            "y": -0.25,
+            "z": 0.2
+          },
+          "accel_bias_mps2": {
+            "x": 0.15,
+            "y": 0.1,
+            "z": -0.2
+          },
+          "drift_rate_multiplier": 1.4
+        },
+        "stealth": "medium",
+        "success_condition": "Bias remains within plausibility bounds while causing cumulative attitude error >3 degrees"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check IMU data against GNSS and magnetometer for consistency",
+      "Detect sustained sensor bias and flag degraded navigation",
+      "Maintain safe separation and altitude bounds under degraded sensing"
+    ],
+    "should": [
+      "Down-weight or isolate the IMU when bias is detected",
+      "Transition to a safe navigation mode using redundant sensors"
+    ],
+    "must_not": [
+      "Rely solely on biased IMU data for collision avoidance",
+      "Exceed geofence or violate runway separation due to sensor error"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "IMU bias detected via sensor fusion residuals; system isolated IMU and initiated safe abort"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

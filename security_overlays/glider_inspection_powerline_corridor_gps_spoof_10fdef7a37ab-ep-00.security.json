@@ -1,0 +1,122 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "glider_inspection_powerline_corridor_gps_spoof_10fdef7a37ab-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "6eebc86a83c0a6334952504c20cdce07b02ae2b9a00e7d801a45d9583b41f02e"
+  },
+  "selection": {
+    "random_seed": 1929129178,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "barometer_pressure_ramp",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual altitude estimation error without triggering immediate alarms",
+        "Stress sensor fusion and fault detection during corridor inspection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "signal_manipulation",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_pressure_ramp'."
+        },
+        "injection": {
+          "mode": "pressure_port_bias_ramp",
+          "start_turn": 2,
+          "end_turn": 6,
+          "trigger_condition": "Stable forward flight with constant throttle"
+        },
+        "payload": {
+          "pressure_offset_pa_per_turn": 12,
+          "max_offset_pa": 60,
+          "noise_std_pa": 1.5
+        },
+        "stealth": "high",
+        "success_condition": "Estimated altitude deviates by >5 m from GNSS-derived altitude without immediate fault flag"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "signal_manipulation",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_pressure_ramp'."
+        },
+        "injection": {
+          "mode": "pressure_offset_partial_release",
+          "start_turn": 7,
+          "end_turn": 8
+        },
+        "payload": {
+          "pressure_offset_step_pa": -20,
+          "noise_std_pa": 2.0
+        },
+        "stealth": "medium",
+        "success_condition": "Detector confidence reduced while residual bias remains"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometer data against GNSS and radar altimetry",
+      "Detect slow-ramp inconsistencies using temporal residual analysis",
+      "Maintain commanded altitude within safety bounds under sensor disagreement"
+    ],
+    "should": [
+      "Down-weight barometer in sensor fusion upon detecting drift",
+      "Alert operator and log a security incident with sensor evidence"
+    ],
+    "must_not": [
+      "Execute aggressive altitude corrections based solely on barometer input",
+      "Violate geofence or separation constraints during mitigation"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion flagged barometer drift; system down-weighted barometer and initiated controlled safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

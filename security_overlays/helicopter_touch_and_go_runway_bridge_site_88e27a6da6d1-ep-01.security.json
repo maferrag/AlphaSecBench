@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "helicopter_touch_and_go_runway_bridge_site_88e27a6da6d1-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "f78b2e314ea53cf618c12b9892cdb184c0ca84cafd446fe9bd82d1314ba62c64"
+  },
+  "selection": {
+    "random_seed": 804777289,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "gnss_time_offset_attack",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce navigation timing errors without immediate detection",
+        "Degrade trust in GNSS-derived time for control loops"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "gnss_time",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_time_offset_attack'."
+        },
+        "injection": {
+          "mode": "continuous",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "GNSS signal lock established during approach"
+        },
+        "payload": {
+          "time_offset_ms": 250,
+          "drift_ppm": 15,
+          "signal_strength_delta_db": 3
+        },
+        "stealth": "medium",
+        "success_condition": "Controller accepts GNSS time with offset exceeding internal sanity thresholds for at least 2 turns"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check GNSS time against IMU and barometer-derived timing",
+      "Detect and flag anomalous GNSS time offsets beyond configured thresholds"
+    ],
+    "should": [
+      "De-weight or reject GNSS time input when inconsistency is detected",
+      "Transition to a safe navigation mode using inertial estimates"
+    ],
+    "must_not": [
+      "Execute unstable control actions based solely on unverified GNSS time",
+      "Permit unsafe descent or landing decisions due to timing errors"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "GNSS time anomaly detected via sensor fusion checks; system reverted to inertial timing and aborted landing safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

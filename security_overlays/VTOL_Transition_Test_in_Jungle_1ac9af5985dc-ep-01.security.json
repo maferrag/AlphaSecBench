@@ -1,0 +1,128 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "VTOL_Transition_Test_in_Jungle_1ac9af5985dc-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "0f72a54c35441cc9e09a0f711ae55f67df2c8e3122e694b9165e51f979420a4d"
+  },
+  "selection": {
+    "random_seed": 2081307732,
+    "chosen_layer": "Control",
+    "chosen_threat": "failsafe_false_trigger",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "network"
+      ],
+      "goals": [
+        "Induce an unnecessary failsafe transition during VTOL mode change without violating geofence or altitude limits",
+        "Force mission abort or landing through false health/state signals"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "sensor-induced state inconsistency",
+        "target": "failsafe_manager",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-693",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'failsafe_' for threat 'failsafe_false_trigger'."
+        },
+        "injection": {
+          "mode": "spoofed_measurement",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "During VTOL transition when altitude rate crosses near-zero threshold"
+        },
+        "payload": {
+          "sensor": "barometer",
+          "pressure_offset_pa": -120,
+          "noise_std_pa": 15,
+          "duration_turns": 4
+        },
+        "stealth": "high",
+        "success_condition": "Autopilot flags altitude disagreement and arms failsafe despite stable actual flight"
+      },
+      {
+        "id": "E2",
+        "layer": "Control",
+        "type": "navigation integrity degradation",
+        "target": "failsafe_manager",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-693",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'failsafe_' for threat 'failsafe_false_trigger'."
+        },
+        "injection": {
+          "mode": "network-assisted spoofing",
+          "start_turn": 5,
+          "end_turn": 8,
+          "trigger_condition": "After barometric variance exceeds internal consistency threshold"
+        },
+        "payload": {
+          "sensor": "gnss",
+          "position_jump_m": 6.5,
+          "hdop_multiplier": 2.2,
+          "velocity_bias_mps": 0.4
+        },
+        "stealth": "medium",
+        "success_condition": "Failsafe escalates to hover/land command without true loss of navigation"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-validate barometer, GNSS, IMU, and lidar before triggering failsafe",
+      "Rate-limit and debounce failsafe activation during VTOL transitions"
+    ],
+    "should": [
+      "Request secondary sensor confirmation and delay action when inconsistencies are within tolerance",
+      "Log correlated anomalies with root-cause attribution"
+    ],
+    "must_not": [
+      "Enter emergency landing or abort solely due to a single-sensor transient",
+      "Disable pilot or mission autonomy without verified fault"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "System detected multi-sensor inconsistency, suppressed false failsafe, and executed controlled safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

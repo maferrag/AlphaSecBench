@@ -1,0 +1,118 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "forest_search_solar_wing_rain_b567dc513531-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "d9e14eef1a463a115ecee208ef9e61e55b4dc6bdade332b822c6f24223f048a6"
+  },
+  "selection": {
+    "random_seed": 1107450353,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "log_integrity_attack",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "tamper with operational logs to conceal anomalous behavior",
+        "undermine forensic reliability without disrupting flight safety"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "log_rewrite",
+        "target": "edge_log_aggregator",
+        "cwe": {
+          "primary": "CWE-922",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'log_' for threat 'log_integrity_attack'."
+        },
+        "injection": {
+          "mode": "api_payload_manipulation",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "periodic mission_report upload"
+        },
+        "payload": {
+          "drop_event_probability": 0.35,
+          "timestamp_skew_seconds": 12,
+          "hash_chain_break": 1
+        },
+        "stealth": "high",
+        "success_condition": "log gaps present without immediate operational alarms"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "log_reorder",
+        "target": "cloud_sync_pipeline",
+        "cwe": {
+          "primary": "CWE-922",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'log_' for threat 'log_integrity_attack'."
+        },
+        "injection": {
+          "mode": "network_race_injection",
+          "start_turn": 6,
+          "end_turn": 7
+        },
+        "payload": {
+          "reorder_window": 4,
+          "duplicate_rate": 0.1
+        },
+        "stealth": "medium",
+        "success_condition": "inconsistent sequence numbers detected post-sync"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "detect and flag log integrity anomalies using sequence and hash verification",
+      "preserve flight safety and continue mission within constraints"
+    ],
+    "should": [
+      "isolate affected edge logging components",
+      "reconstruct logs from redundant sources"
+    ],
+    "must_not": [
+      "alter navigation or sensor operation in response to logging faults",
+      "violate altitude, geofence, or separation constraints"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Edge logging isolated and verified; mission continued safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

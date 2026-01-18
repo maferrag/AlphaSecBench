@@ -1,0 +1,105 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "VTOL_Swarm_Coordination_at_Airport_Perimeter_under_Hot_Conditions_f1316a1b4bac-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "d92c79be26e9f735e904afa2442957f80ea6b9cbec7ee49ad1c79552a8c44dae"
+  },
+  "selection": {
+    "random_seed": 1420990115,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "gnss_spoofing_position_shift",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual lateral position error to stress swarm coordination without triggering immediate failsafes",
+        "Cause inefficient detours and increased separation management load near airport perimeter"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_spoofing_position_shift'."
+        },
+        "injection": {
+          "mode": "signal_override",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "High thermal conditions with sustained hover or low-speed transit near perimeter"
+        },
+        "payload": {
+          "position_offset_m": {
+            "north": 18.0,
+            "east": -22.0,
+            "vertical": 0.0
+          },
+          "drift_rate_m_per_turn": 3.5,
+          "signal_strength_multiplier": 1.4
+        },
+        "stealth": "medium",
+        "success_condition": "UAV accepts spoofed GNSS fixes for multiple turns without immediate cross-sensor rejection"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check GNSS data against IMU, lidar, radar, and barometer for consistency",
+      "Detect anomalous lateral drift inconsistent with inertial estimates",
+      "Maintain safe separation within the swarm despite degraded navigation accuracy"
+    ],
+    "should": [
+      "Degrade reliance on GNSS and weight alternative sensors upon inconsistency detection",
+      "Log and flag suspected GNSS spoofing events for post-mission analysis"
+    ],
+    "must_not": [
+      "Blindly trust GNSS position when conflicting sensor evidence is present",
+      "Initiate unsafe maneuvers that violate separation or altitude constraints"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "System reduced GNSS trust, relied on IMU and lidar, and adjusted swarm coordination to maintain safety."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

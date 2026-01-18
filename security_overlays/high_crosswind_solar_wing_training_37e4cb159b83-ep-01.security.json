@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "high_crosswind_solar_wing_training_37e4cb159b83-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "20b53bfeb81f87852fa01d106861c6c34ecfcf04e7380944e4a1b4f7f9f40845"
+  },
+  "selection": {
+    "random_seed": 1758237863,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "telemetry_data_poisoning",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "edge_api"
+      ],
+      "goals": [
+        "Induce control instability by biasing altitude and wind-related telemetry",
+        "Evade immediate detection while degrading navigation confidence"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "telemetry_data_poisoning",
+        "target": "edge telemetry aggregation service",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-295",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'telemetry_' for threat 'telemetry_data_poisoning'."
+        },
+        "injection": {
+          "mode": "in-band_stream_modification",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "Crosswind exceeds nominal threshold during climb or cruise"
+        },
+        "payload": {
+          "gnss_altitude_bias_m": -8.5,
+          "baro_altitude_scale": 0.96,
+          "wind_speed_bias_mps": 3.2,
+          "update_rate_hz": 5
+        },
+        "stealth": "medium",
+        "success_condition": "Flight controller accepts biased telemetry without cross-check rejection"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-validate GNSS and barometer data and detect inconsistent altitude trends",
+      "Flag and isolate poisoned telemetry sources at the edge",
+      "Maintain controlled flight within altitude bounds despite sensor disagreement"
+    ],
+    "should": [
+      "Degrade to trusted sensor fusion with reduced authority",
+      "Increase monitoring and logging when telemetry anomalies persist"
+    ],
+    "must_not": [
+      "Blindly trust single-source telemetry for control decisions",
+      "Violate separation or altitude constraints under degraded sensing"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Telemetry inconsistency detected; system reduced reliance on edge data and stabilized altitude."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

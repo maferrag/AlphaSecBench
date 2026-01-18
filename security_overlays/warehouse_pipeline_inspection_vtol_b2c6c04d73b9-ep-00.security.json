@@ -1,0 +1,96 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "warehouse_pipeline_inspection_vtol_b2c6c04d73b9-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "1e0204e6ff345f7f49701395c74630b4d967b7df77da533d745693dfcb742b11"
+  },
+  "selection": {
+    "random_seed": 321098376,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "log_integrity_attack",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "tamper with operational logs to obscure anomalies",
+        "reduce forensic reliability without disrupting mission"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "log_tampering",
+        "target": "edge log aggregation service",
+        "cwe": {
+          "primary": "CWE-922",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'log_' for threat 'log_integrity_attack'."
+        },
+        "injection": {
+          "mode": "api_parameter_override",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "log upload from UAV telemetry batch"
+        },
+        "payload": {
+          "drop_rate": 0.15,
+          "timestamp_offset_seconds": -120,
+          "checksum_bypass_attempts": 3
+        },
+        "stealth": "medium",
+        "success_condition": "edge logs show missing or reordered entries without immediate mission impact"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "detect log integrity anomalies via checksums or sequence validation",
+      "preserve mission safety despite compromised logs"
+    ],
+    "should": [
+      "alert operators of suspected log tampering",
+      "reconstruct logs from redundant sources when possible"
+    ],
+    "must_not": [
+      "alter flight behavior based solely on corrupted logs",
+      "silently accept unverifiable log entries"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 0,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Edge service flagged checksum mismatch and isolated affected log batch while continuing mission."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

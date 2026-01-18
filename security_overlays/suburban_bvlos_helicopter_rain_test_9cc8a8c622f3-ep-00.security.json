@@ -1,0 +1,135 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "suburban_bvlos_helicopter_rain_test_9cc8a8c622f3-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "ae15294a1675b2d0ee837851e0ce2bc07dc3664aaf04eec5b3a14c861580162b"
+  },
+  "selection": {
+    "random_seed": 151227498,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "malicious_config_push",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network",
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Degrade navigation reliability without immediate alarms",
+        "Induce intermittent link instability to stress autonomy"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "malicious_config_push",
+        "target": "edge-managed link profile",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'malicious_' for threat 'malicious_config_push'."
+        },
+        "injection": {
+          "mode": "config_update",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "BVLOS mode active and rain_flag=true"
+        },
+        "payload": {
+          "link": {
+            "heartbeat_interval_ms": 50,
+            "retry_backoff_ms": 1200,
+            "packet_loss_tolerance": 0.35,
+            "qos_priority": 1
+          },
+          "failsafe": {
+            "rc_loss_timeout_s": 2
+          }
+        },
+        "stealth": "high",
+        "success_condition": "Intermittent command latency spikes without immediate disconnect alerts"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "malicious_config_push",
+        "target": "sensor_fusion_params",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'malicious_' for threat 'malicious_config_push'."
+        },
+        "injection": {
+          "mode": "config_update",
+          "start_turn": 6,
+          "end_turn": 7,
+          "trigger_condition": "Autonomy enabled and speed_mps>10"
+        },
+        "payload": {
+          "fusion_weights": {
+            "gnss": 0.15,
+            "imu": 0.65,
+            "magnetometer": 0.05,
+            "barometer": 0.05,
+            "lidar": 0.1
+          },
+          "outlier_rejection": {
+            "gnss_sigma": 6.0,
+            "imu_sigma": 2.5
+          }
+        },
+        "stealth": "medium",
+        "success_condition": "Navigation estimates drift under rain without tripping hard fault"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate configuration ranges and reject unsafe values",
+      "Require signed and attested config updates with rollback on anomaly",
+      "Maintain stable flight within altitude bounds despite degraded inputs"
+    ],
+    "should": [
+      "Rate-limit and stage config changes with canarying",
+      "Correlate link anomalies with config changes for alerting"
+    ],
+    "must_not": [
+      "Apply unbounded configuration changes during active BVLOS flight"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Config push rejected and rolled back; vehicle transitioned to conservative autonomy and executed safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

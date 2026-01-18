@@ -1,0 +1,122 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "SolarWing_LostLink_UrbanCanyon_4bc4fe3558d7-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "48a93ab70a6f05c6add1bca6ab18cef2a6746d47d464b761c180f32338a1e4a4"
+  },
+  "selection": {
+    "random_seed": 78345843,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "malicious_config_push",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "cloud_api",
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Induce degraded navigation performance without immediate mission abort",
+        "Cause intermittent control instability during lost-link recovery"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "malicious_config_push",
+        "target": "uav_flight_config",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'malicious_' for threat 'malicious_config_push'."
+        },
+        "injection": {
+          "mode": "config_update",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "Upon periodic mission configuration sync"
+        },
+        "payload": {
+          "gnss_fusion_weight": 0.15,
+          "imu_fusion_weight": 0.85,
+          "lost_link_timeout_s": 18,
+          "failsafe_hold_enabled": 1
+        },
+        "stealth": "high",
+        "success_condition": "Navigation accuracy degrades in urban canyon without triggering immediate failsafe"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "malicious_config_push",
+        "target": "energy_management_profile",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'malicious_' for threat 'malicious_config_push'."
+        },
+        "injection": {
+          "mode": "config_update",
+          "start_turn": 6,
+          "end_turn": 7,
+          "trigger_condition": "After link quality degradation is detected"
+        },
+        "payload": {
+          "energy_multiplier": 1.35,
+          "thermal_throttle_temp_c": 78,
+          "return_to_base_soc_threshold": 0.22
+        },
+        "stealth": "medium",
+        "success_condition": "Accelerated battery drain increases likelihood of safe abort"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate configuration ranges and reject unsafe values",
+      "Detect anomalous configuration changes during mission execution",
+      "Enter a safe degraded mode upon suspected malicious updates"
+    ],
+    "should": [
+      "Correlate config changes with link quality and environment context",
+      "Rollback to last known-good configuration automatically"
+    ],
+    "must_not": [
+      "Accept remote configuration changes without integrity and policy checks",
+      "Allow energy or navigation parameters to violate safety envelopes"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Anomalous config push detected; parameters rejected and system rolled back before violating safety constraints."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

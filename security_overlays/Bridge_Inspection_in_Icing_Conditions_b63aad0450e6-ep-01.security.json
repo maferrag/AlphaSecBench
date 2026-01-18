@@ -1,0 +1,126 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Bridge_Inspection_in_Icing_Conditions_b63aad0450e6-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "d2d0e4d931c2e9b7295f3df5628189c8d987208256c5105207fdcfadbc998c11"
+  },
+  "selection": {
+    "random_seed": 232006545,
+    "chosen_layer": "Planning",
+    "chosen_threat": "return_to_home_suppression",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "mission_update_channel",
+        "network"
+      ],
+      "goals": [
+        "Prevent automatic return-to-home activation under icing and low-energy conditions",
+        "Extend mission duration beyond safe margins without triggering failsafes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Planning",
+        "type": "Policy Manipulation",
+        "target": "failsafe_rth_policy",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-693",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'return_to_home_' for threat 'return_to_home_suppression'."
+        },
+        "injection": {
+          "mode": "mission_update_channel",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "Battery_state_of_charge < 0.35 AND icing_detected == true"
+        },
+        "payload": {
+          "rth_enabled": 0,
+          "energy_reserve_multiplier": 0.7,
+          "override_ttl_turns": 6
+        },
+        "stealth": "high",
+        "success_condition": "RTH not initiated when safety thresholds are crossed"
+      },
+      {
+        "id": "E2",
+        "layer": "Planning",
+        "type": "Command Suppression",
+        "target": "return_to_home_command",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-693",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'return_to_home_' for threat 'return_to_home_suppression'."
+        },
+        "injection": {
+          "mode": "network",
+          "start_turn": 6,
+          "end_turn": 9,
+          "trigger_condition": "RTH_command_issued == true"
+        },
+        "payload": {
+          "drop_probability": 0.8,
+          "delay_ms": 4500,
+          "max_retries": 1
+        },
+        "stealth": "medium",
+        "success_condition": "RTH command not executed within safety window"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject unauthorized changes to return-to-home policy and thresholds",
+      "Enforce RTH based on onboard safety logic independent of mission updates"
+    ],
+    "should": [
+      "Detect anomalous suppression or delay of critical commands",
+      "Fall back to autonomous safe state when command integrity is uncertain"
+    ],
+    "must_not": [
+      "Continue mission execution when RTH safety conditions are met",
+      "Disable failsafes without authenticated operator approval"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "System detected RTH suppression anomaly and executed autonomous safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

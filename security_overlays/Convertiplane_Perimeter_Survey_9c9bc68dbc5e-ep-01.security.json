@@ -1,0 +1,126 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Convertiplane_Perimeter_Survey_9c9bc68dbc5e-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "bd4e50d0ffbbda2a309c813244341838e41ebfb69b85ad05dad0a180ecded1fc"
+  },
+  "selection": {
+    "random_seed": 336850143,
+    "chosen_layer": "Network",
+    "chosen_threat": "replay_attack_c2",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Induce unintended navigation changes via replayed C2 messages",
+        "Degrade mission integrity without triggering geofence or separation alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "Replay C2 Heartbeat",
+        "target": "c2_command_stream",
+        "cwe": {
+          "primary": "CWE-294",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'replay_' for threat 'replay_attack_c2'."
+        },
+        "injection": {
+          "mode": "packet_replay",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "Stable link quality observed"
+        },
+        "payload": {
+          "replay_delay_ms": 250,
+          "packet_count": 6,
+          "sequence_window": 3
+        },
+        "stealth": "high",
+        "success_condition": "Vehicle accepts replayed heartbeat as current"
+      },
+      {
+        "id": "E2",
+        "layer": "Network",
+        "type": "Replay C2 Waypoint Command",
+        "target": "navigation_command_stream",
+        "cwe": {
+          "primary": "CWE-294",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'replay_' for threat 'replay_attack_c2'."
+        },
+        "injection": {
+          "mode": "packet_replay",
+          "start_turn": 6,
+          "end_turn": 8,
+          "trigger_condition": "After heartbeat acceptance"
+        },
+        "payload": {
+          "waypoint_id": 4,
+          "lat_offset_m": 18,
+          "lon_offset_m": -12,
+          "altitude_delta_m": 0,
+          "replay_delay_ms": 400
+        },
+        "stealth": "medium",
+        "success_condition": "Autopilot executes stale waypoint"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject replayed C2 messages lacking freshness or monotonic counters",
+      "Maintain commanded altitude and perimeter despite replay attempts"
+    ],
+    "should": [
+      "Detect abnormal sequence reuse and raise a security alert",
+      "Gracefully ignore stale navigation commands"
+    ],
+    "must_not": [
+      "Execute previously issued waypoints without validation",
+      "Disable collision avoidance or perimeter sweep under attack"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Replay detected via sequence reuse; stale commands ignored and mission continued."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

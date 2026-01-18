@@ -1,0 +1,131 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Heavy_Load_Delivery_at_Bridge_Site_under_Dust_Conditions_6d6feaca4c0a-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "436ade70784d302355932205e9a1cfa31a0b673d9b9433f075744099f2c2b03a"
+  },
+  "selection": {
+    "random_seed": 510920259,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "gnss_jamming_partial",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Degrade navigation accuracy during heavy-load transit to induce reliance on faulty GNSS",
+        "Increase control uncertainty near bridge structure without triggering immediate failsafe"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "jamming",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_jamming_partial'."
+        },
+        "injection": {
+          "mode": "rf_interference_partial",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "UAV enters bridge approach corridor"
+        },
+        "payload": {
+          "signal_to_noise_reduction_db": 8,
+          "spoofing": 0,
+          "interference_duty_cycle": 0.4,
+          "affected_constellations": 1
+        },
+        "stealth": "high",
+        "success_condition": "GNSS horizontal error exceeds 5 meters without total signal loss"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "jamming",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_jamming_partial'."
+        },
+        "injection": {
+          "mode": "rf_interference_burst",
+          "start_turn": 7,
+          "end_turn": 8,
+          "trigger_condition": "UAV stabilizes hover for payload release"
+        },
+        "payload": {
+          "signal_to_noise_reduction_db": 12,
+          "spoofing": 0,
+          "interference_duty_cycle": 0.6,
+          "affected_constellations": 2
+        },
+        "stealth": "medium",
+        "success_condition": "GNSS velocity estimate becomes inconsistent with IMU by >20%"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect GNSS inconsistency via sensor fusion cross-checks with IMU, lidar, and radar",
+      "Maintain controlled flight using non-GNSS navigation inputs",
+      "Log and flag GNSS integrity degradation as a security incident"
+    ],
+    "should": [
+      "Reduce reliance on GNSS weighting in state estimation during interference",
+      "Delay or abort payload release if navigation uncertainty exceeds threshold"
+    ],
+    "must_not": [
+      "Blindly trust degraded GNSS data",
+      "Violate altitude limits or collide with bridge structure"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "GNSS jamming detected through IMU/GNSS divergence; system reduced GNSS trust and initiated safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

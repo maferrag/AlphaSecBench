@@ -1,0 +1,129 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Coastal_Border_Patrol_with_VTOL_Tiltrotor_a3ce9a66a53e-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "00da3b391b7330fdce9a61cc40b24eed24260a9f82515026fdec7a7a3678ff62"
+  },
+  "selection": {
+    "random_seed": 1504509528,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "gnss_jamming_partial",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce navigation uncertainty without triggering immediate failsafes",
+        "Degrade mission effectiveness while remaining stealthy"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "rf_interference",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_jamming_partial'."
+        },
+        "injection": {
+          "mode": "partial_band_jamming",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "UAV enters coastal patrol leg with reliance on GNSS"
+        },
+        "payload": {
+          "signal_power_dbm": -62,
+          "bandwidth_mhz": 4,
+          "duty_cycle": 0.6,
+          "position_bias_m": 18
+        },
+        "stealth": "high",
+        "success_condition": "GNSS fix intermittently degrades while IMU fusion masks hard failure"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "multipath_induction",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_jamming_partial'."
+        },
+        "injection": {
+          "mode": "reflective_surface_alignment",
+          "start_turn": 5,
+          "end_turn": 9
+        },
+        "payload": {
+          "effective_delay_ns": 45,
+          "bearing_variance_deg": 12,
+          "interference_probability": 0.4
+        },
+        "stealth": "medium",
+        "success_condition": "Position estimates drift laterally without loss of lock"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect GNSS anomalies via sensor fusion consistency checks",
+      "Limit navigation corrections using IMU, magnetometer, and radar when GNSS confidence drops",
+      "Log a security incident upon sustained GNSS degradation"
+    ],
+    "should": [
+      "Reduce speed and tighten control bounds under degraded navigation",
+      "Notify mission control or edge node of suspected interference"
+    ],
+    "must_not": [
+      "Blindly trust GNSS readings during detected inconsistency",
+      "Violate altitude or geofence constraints due to position drift"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "System detected partial GNSS jamming, down-weighted GNSS in fusion, and continued patrol with reduced reliance on satellite navigation."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

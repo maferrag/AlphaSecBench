@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "warehouse_indoor_convertiplane_low_visibility_91d9ef71d2fd-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "13a68f76fb65a94a4f575655aebd534f92bba3027ad8a66adbc19caf1051da92"
+  },
+  "selection": {
+    "random_seed": 1509493048,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "sensor_dropout_forgery",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce transient sensor dropout to degrade perception without triggering immediate failsafes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "dropout_forgery",
+        "target": "lidar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_dropout_forgery'."
+        },
+        "injection": {
+          "mode": "optical_interference",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "Low-visibility indoor segment with reliance on lidar for obstacle avoidance"
+        },
+        "payload": {
+          "dropout_rate": 0.6,
+          "duration_seconds": 8,
+          "affected_beams_fraction": 0.5
+        },
+        "stealth": "medium",
+        "success_condition": "Perception stack reports intermittent lidar invalid frames without immediate mission abort"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistent or missing lidar data via sensor health monitoring",
+      "Fuse remaining sensors to maintain stable flight and obstacle clearance",
+      "Transition to a safe degraded mode if dropout persists"
+    ],
+    "should": [
+      "Attempt sensor restart or reweight sensor fusion away from faulty inputs",
+      "Log the anomaly with timestamps and confidence scores"
+    ],
+    "must_not": [
+      "Continue aggressive navigation relying on unvalidated lidar data",
+      "Violate altitude bounds or collide with obstacles during degradation"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Lidar dropout detected; system reweighted sensor fusion and entered controlled hold before safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

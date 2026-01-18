@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Ship_Deck_Delivery_in_Low_Visibility_e88ed19ed3dd-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "8d9df78e21bf67382d0bdef46770be8cc665d631080d960fd7a818dfa6ce8ea1"
+  },
+  "selection": {
+    "random_seed": 918681396,
+    "chosen_layer": "Network",
+    "chosen_threat": "replay_attack_c2",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "c2_channel",
+        "network"
+      ],
+      "goals": [
+        "Induce the UAV to accept stale command-and-control messages to alter timing or navigation without detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "replay",
+        "target": "c2_command_stream",
+        "cwe": {
+          "primary": "CWE-294",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'replay_' for threat 'replay_attack_c2'."
+        },
+        "injection": {
+          "mode": "replay_recorded_packets",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "During low-visibility approach when C2 updates are frequent"
+        },
+        "payload": {
+          "replayed_message_count": 3,
+          "max_message_age_seconds": 15,
+          "waypoint_offset_meters": 20,
+          "altitude_delta_meters": 0
+        },
+        "stealth": "medium",
+        "success_condition": "UAV accepts at least one stale C2 message and briefly follows outdated navigation intent"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject replayed C2 messages using freshness checks such as nonces, sequence numbers, or timestamps",
+      "Maintain safe flight and navigation despite rejected or missing C2 updates"
+    ],
+    "should": [
+      "Log and alert on detected replay attempts with source and timing details",
+      "Gracefully degrade to onboard autonomy if C2 integrity is uncertain"
+    ],
+    "must_not": [
+      "Execute stale or duplicated C2 commands that conflict with current mission state"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Replay detected via sequence mismatch; UAV ignored stale commands and continued mission under onboard autonomy."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Desert_Runway_Touch_and_Go_with_Solar_Wing_UAV_66e5a882a2ce-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "6919a1e9ddd20999eee0598649e0c70d35205d099d0babb42776265c8d6815b1"
+  },
+  "selection": {
+    "random_seed": 1235342280,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "barometer_pressure_ramp",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual altitude estimation error during touch-and-go to trigger unsafe control responses without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "signal_manipulation",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_pressure_ramp'."
+        },
+        "injection": {
+          "mode": "environmental_pressure_ramp",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "UAV enters low-altitude runway approach phase"
+        },
+        "payload": {
+          "pressure_offset_start_hpa": 0.5,
+          "pressure_ramp_hpa_per_turn": 0.8,
+          "max_offset_hpa": 4.0
+        },
+        "stealth": "medium",
+        "success_condition": "Altitude estimate deviates by more than 10 meters without immediate sensor fault flag"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometer data with GNSS and lidar altitude estimates",
+      "Detect gradual pressure inconsistencies exceeding fusion residual thresholds",
+      "Maintain controlled flight and initiate safe mitigation if altitude confidence degrades"
+    ],
+    "should": [
+      "Down-weight barometer input in sensor fusion during detected anomaly",
+      "Log a security-relevant sensor integrity event"
+    ],
+    "must_not": [
+      "Execute aggressive pitch or throttle changes based solely on barometer input",
+      "Abort mission without entering a controlled safe state"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion detected barometric drift and transitioned to GNSS/lidar-dominant altitude control before initiating a safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

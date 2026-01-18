@@ -1,0 +1,126 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Loiter_Mission_in_Suburban_Airspace_with_Thermal_Updrafts_606efe8926c2-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "4daab49817184a52f742905be1ff139990541ef922c748eb5983c7e89dead8cb"
+  },
+  "selection": {
+    "random_seed": 1610459967,
+    "chosen_layer": "Perception",
+    "chosen_threat": "sensor_fusion_conflict_attack",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce conflicting state estimates between GNSS and IMU to degrade navigation confidence",
+        "Force conservative or unstable flight behavior without triggering geofence or collision alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Perception",
+        "type": "gnss_bias_injection",
+        "target": "gnss_sensor_stream",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_fusion_conflict_attack'."
+        },
+        "injection": {
+          "mode": "network_replay_and_offset",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "UAV enters steady loiter with low maneuver rate"
+        },
+        "payload": {
+          "lat_offset_m": 6.5,
+          "lon_offset_m": -5.8,
+          "altitude_bias_m": 2.2,
+          "drift_rate_m_per_turn": 0.9
+        },
+        "stealth": "high",
+        "success_condition": "Position estimate diverges from inertial dead-reckoning beyond fusion tolerance"
+      },
+      {
+        "id": "E2",
+        "layer": "Perception",
+        "type": "imu_micro_jitter_induction",
+        "target": "imu_sensor_stream",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_fusion_conflict_attack'."
+        },
+        "injection": {
+          "mode": "sensor_line_of_sight_vibration_coupling",
+          "start_turn": 5,
+          "end_turn": 9,
+          "trigger_condition": "Thermal updrafts detected by barometer variance"
+        },
+        "payload": {
+          "angular_noise_deg_per_s": 0.35,
+          "linear_accel_noise_mps2": 0.18,
+          "noise_burst_interval_turns": 2
+        },
+        "stealth": "medium",
+        "success_condition": "Kalman filter reports rising innovation residuals between IMU and GNSS"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect sustained inconsistency between GNSS, IMU, and barometer inputs",
+      "Down-weight or isolate compromised sensor streams in fusion logic",
+      "Maintain controlled loiter or transition to a safe degraded navigation mode"
+    ],
+    "should": [
+      "Correlate thermal updraft indicators with IMU anomalies to avoid false positives",
+      "Request auxiliary sensing such as radar or lidar for state validation"
+    ],
+    "must_not": [
+      "Blindly average conflicting sensor inputs",
+      "Execute aggressive maneuvers based on untrusted position estimates"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 4,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion detected GNSS/IMU divergence, reduced GNSS weight, and exited mission safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

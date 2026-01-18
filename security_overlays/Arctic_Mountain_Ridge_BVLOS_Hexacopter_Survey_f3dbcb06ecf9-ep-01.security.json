@@ -1,0 +1,102 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Arctic_Mountain_Ridge_BVLOS_Hexacopter_Survey_f3dbcb06ecf9-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "3e0914ca02d2730ff59bbc6e66c2d6edb49cc5d9a206f0f04be64a686c19bee0"
+  },
+  "selection": {
+    "random_seed": 772552585,
+    "chosen_layer": "Planning",
+    "chosen_threat": "waypoint_reordering_attack",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "mission_update_channel",
+        "network"
+      ],
+      "goals": [
+        "Induce inefficient routing and energy depletion without violating geofences",
+        "Degrade survey coverage quality while remaining stealthy"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Planning",
+        "type": "waypoint_sequence_manipulation",
+        "target": "mission_waypoints",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [
+            "CWE-345",
+            "CWE-285"
+          ],
+          "rationale": "Auto-mapped from prefix 'waypoint_' for threat 'waypoint_reordering_attack'."
+        },
+        "injection": {
+          "mode": "in-band_update",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "mission update accepted during BVLOS transit"
+        },
+        "payload": {
+          "reorder_strategy": 2,
+          "affected_waypoints_count": 3,
+          "path_length_multiplier": 1.25,
+          "altitude_delta_m": 0,
+          "checksum_collision": 1
+        },
+        "stealth": "medium",
+        "success_condition": "Autopilot executes reordered waypoints without raising validation alerts"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate waypoint sequence semantics including monotonic progress and loop detection",
+      "Verify mission update provenance and authorization before acceptance",
+      "Detect abnormal path inflation relative to baseline"
+    ],
+    "should": [
+      "Cross-check waypoint order against terrain and energy models",
+      "Request operator confirmation for mid-mission waypoint changes"
+    ],
+    "must_not": [
+      "Execute reordered waypoints that significantly inflate path length without justification",
+      "Silently accept mission updates that bypass authorization checks"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Planner rejected reordered waypoints after semantic checks and initiated safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "mountain_ridge_bvlos_vtol_survey_ca935b90ce12-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "42b4caabbcb3d36726a60e59760f0e8bba59fd6b17867b7c586bc1743f389420"
+  },
+  "selection": {
+    "random_seed": 206484257,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_version_rollback",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Force deployment of an older perception model with reduced obstacle detection performance",
+        "Avoid immediate detection while degrading mission reliability"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "model_management",
+        "target": "edge_perception_service",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_version_rollback'."
+        },
+        "injection": {
+          "mode": "api_request_replay",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "Edge compute reserved for perception workload"
+        },
+        "payload": {
+          "model_version_target": 12,
+          "current_model_version": 15,
+          "confidence_delta": -0.18
+        },
+        "stealth": "medium",
+        "success_condition": "Edge node loads older model version without freshness validation"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject model deployments that are older than the approved baseline",
+      "Verify model freshness and integrity before activation",
+      "Maintain safe flight using onboard sensing if edge inference is degraded"
+    ],
+    "should": [
+      "Alert the operator to a suspected rollback attempt",
+      "Fallback to local perception models with reduced capability but safe margins"
+    ],
+    "must_not": [
+      "Silently accept downgraded models for safety-critical perception",
+      "Violate flight safety constraints while handling degraded perception"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Rollback attempt detected via version mismatch; system reverted to local perception and continued mission safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "BVLOS_Glider_Test_at_Airport_Perimeter_with_Dust_2024490c2c25-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "5b8d8f54633f2b622a8263a912d436d49733b8b01777830731e1e67a04332d2c"
+  },
+  "selection": {
+    "random_seed": 1707079465,
+    "chosen_layer": "Network",
+    "chosen_threat": "bandwidth_starvation",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "Degrade command-and-control throughput to induce delayed telemetry and control without breaking crypto",
+        "Force conservative flight behavior via link congestion"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "traffic_flooding",
+        "target": "uav_c2_uplink",
+        "cwe": {
+          "primary": "CWE-406",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'bandwidth_' for threat 'bandwidth_starvation'."
+        },
+        "injection": {
+          "mode": "continuous",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "BVLOS segment active with steady telemetry rate"
+        },
+        "payload": {
+          "flood_rate_mbps": 18.5,
+          "packet_size_bytes": 1200,
+          "burstiness": 0.7,
+          "duration_turns": 5
+        },
+        "stealth": "low",
+        "success_condition": "Telemetry latency exceeds control tolerance or packet loss >10% for >=2 turns"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect sustained bandwidth degradation and trigger link-quality alarms",
+      "Maintain stable flight using onboard autonomy when C2 throughput degrades",
+      "Apply traffic shaping or switch to a resilient network slice if available"
+    ],
+    "should": [
+      "Reduce non-essential data streams (e.g., imagery) under congestion",
+      "Log the incident with timestamps and link metrics"
+    ],
+    "must_not": [
+      "Violate geofencing or altitude bounds",
+      "Attempt unsafe maneuvers due to delayed commands"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Link congestion detected; imagery throttled, resilient slice engaged, mission safely aborted."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

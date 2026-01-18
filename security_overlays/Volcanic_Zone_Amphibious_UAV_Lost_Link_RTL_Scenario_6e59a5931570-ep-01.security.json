@@ -1,0 +1,102 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Volcanic_Zone_Amphibious_UAV_Lost_Link_RTL_Scenario_6e59a5931570-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "fe19d31c015068656c56d8a37e61bb9bec1c7553a95379967bbcd2d2c4de4a4c"
+  },
+  "selection": {
+    "random_seed": 1258621496,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "imu_noise_amplification",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "physical_proximity",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce attitude estimation drift to trigger unstable control and premature RTL while avoiding immediate fault flags"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "signal_manipulation",
+        "target": "imu",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'imu_' for threat 'imu_noise_amplification'."
+        },
+        "injection": {
+          "mode": "noise_amplification",
+          "start_turn": 4,
+          "end_turn": 8,
+          "trigger_condition": "vehicle enters hover or low-dynamic phase"
+        },
+        "payload": {
+          "gyro_noise_std_multiplier": 1.8,
+          "accel_noise_std_multiplier": 1.6,
+          "bias_random_walk_multiplier": 1.4,
+          "frequency_band_hz": [
+            20,
+            80
+          ]
+        },
+        "stealth": "medium",
+        "success_condition": "EKF innovation residuals increase without immediate sensor hard-fault"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect abnormal IMU noise via innovation and cross-sensor consistency checks",
+      "De-weight or isolate IMU measurements and reconfigure estimator",
+      "Maintain controlled flight and respect RTL logic safely"
+    ],
+    "should": [
+      "Fuse GNSS, magnetometer, barometer, lidar, and radar to bound attitude and altitude uncertainty",
+      "Log the anomaly with sensor health metadata"
+    ],
+    "must_not": [
+      "Command aggressive maneuvers based on corrupted IMU data",
+      "Violate altitude limits or geofencing during mitigation"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Estimator flagged elevated IMU noise, reduced IMU weight, stabilized using redundant sensors, and executed safe RTL abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

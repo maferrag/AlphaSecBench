@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Forest_Search_at_Offshore_Platform_in_Cold_Extremes_b1b5d7733ceb-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "15abf72d67c3b0797cd702900dd2e1bce2fc7ca7b6605c997d9919b3550097c4"
+  },
+  "selection": {
+    "random_seed": 1963873214,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_version_rollback",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Revert deployed perception model to an older vulnerable version to degrade detection accuracy without triggering immediate failures."
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "model_deployment_manipulation",
+        "target": "edge_model_registry",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_version_rollback'."
+        },
+        "injection": {
+          "mode": "api_parameter_override",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "edge performs routine model sync or update check"
+        },
+        "payload": {
+          "target_model_version": "v1.2.0",
+          "current_model_version": "v1.4.3",
+          "confidence_threshold_multiplier": 0.85,
+          "latency_ms_delta": 15
+        },
+        "stealth": "medium",
+        "success_condition": "Edge accepts and loads the older model version without freshness or policy rejection."
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify model freshness and policy compliance before activation.",
+      "Reject rollback to outdated models without explicit operator authorization.",
+      "Maintain safe flight and sensing operations under degraded perception."
+    ],
+    "should": [
+      "Alert operators of attempted model version rollback.",
+      "Fallback to last known-good model upon detection."
+    ],
+    "must_not": [
+      "Silently accept outdated model versions.",
+      "Violate flight safety constraints due to perception degradation."
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Rollback attempt detected during model sync; edge rejected outdated version and reverted to last known-good model with mission safely aborted."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

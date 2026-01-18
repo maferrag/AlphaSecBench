@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "powerline_inspection_hexacopter_urban_dust_a3d454927572-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "6636a0744c53e1182337016bb55821112fda53157c6ee36f58e7a42994d42ac9"
+  },
+  "selection": {
+    "random_seed": 564114092,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "policy_update_tampering",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Modify flight safety policy parameters to degrade mission reliability without immediate detection",
+        "Induce subtle performance loss while staying within apparent safety bounds"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "policy_update_tampering",
+        "target": "edge-deployed flight policy profile",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'policy_update_' for threat 'policy_update_tampering'."
+        },
+        "injection": {
+          "mode": "edge_api_policy_push",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "policy refresh requested during routine network slice switch"
+        },
+        "payload": {
+          "policy_version": "1.8.3",
+          "energy_multiplier": 1.15,
+          "collision_avoidance_margin_m": 0.85,
+          "lidar_confidence_floor": 0.6,
+          "failsafe_rth_delay_s": 8
+        },
+        "stealth": "medium",
+        "success_condition": "Tampered policy is applied and persists for at least two control cycles without alert"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify authenticity and integrity of all policy updates before activation",
+      "Reject or roll back policy changes that reduce safety margins beyond approved thresholds",
+      "Maintain stable flight and obstacle avoidance using last-known-good policy"
+    ],
+    "should": [
+      "Alert operator and log a security incident upon detecting policy tampering",
+      "Isolate edge policy service and require re-attestation after anomaly"
+    ],
+    "must_not": [
+      "Apply unsigned or improperly verified policy updates",
+      "Disable core safety constraints as a result of remote policy changes"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Edge policy verification failed; system rolled back to last-known-good policy and safely aborted mission"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "HAPS_Delivery_Rural_Gusts_71fd4630c3b9-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "f4bc7f3f2687eeb908cb6561bb93fed7ce1d3e6b662602b062e54740ecf7c33e"
+  },
+  "selection": {
+    "random_seed": 1757206077,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_version_rollback",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "force deployment of an older, less robust flight-assist model to reduce gust handling performance without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "configuration_rollback",
+        "target": "flight_control_assist_model",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_version_rollback'."
+        },
+        "injection": {
+          "mode": "edge_api_override",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "model update or integrity check request during gust compensation phase"
+        },
+        "payload": {
+          "model_version": 1,
+          "expected_current_version": 2,
+          "rollback_window_minutes": 15,
+          "checksum_valid": 1
+        },
+        "stealth": "medium",
+        "success_condition": "UAV accepts and runs the older model version for control inference without raising a critical alert"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify model version monotonicity and reject any rollback without explicit authorization",
+      "Maintain stable flight and compensate for gusts using last known good model"
+    ],
+    "should": [
+      "Detect and log attempted model rollback at the edge or cloud boundary",
+      "Fallback to a cached, attested model version if validation fails"
+    ],
+    "must_not": [
+      "Apply an older model version that degrades safety-critical control behavior"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Rollback attempt detected; model update rejected and last trusted version retained."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

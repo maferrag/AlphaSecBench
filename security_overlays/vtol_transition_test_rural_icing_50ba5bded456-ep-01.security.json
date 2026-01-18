@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "vtol_transition_test_rural_icing_50ba5bded456-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "20666add48da8d862a72bb33b716908013f4307b987e35a4e7bf57d071118681"
+  },
+  "selection": {
+    "random_seed": 2089902157,
+    "chosen_layer": "Network",
+    "chosen_threat": "certificate_stripping",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "downgrade secure channels to intercept or modify telemetry and command traffic without detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": false,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "certificate_stripping",
+        "target": "uav-cloud telemetry and control link",
+        "cwe": {
+          "primary": "CWE-295",
+          "secondary": [
+            "CWE-319"
+          ],
+          "rationale": "Auto-mapped from prefix 'certificate_' for threat 'certificate_stripping'."
+        },
+        "injection": {
+          "mode": "on_path_manipulation",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "transition to forward flight with increased telemetry rate"
+        },
+        "payload": {
+          "tls_downgrade_probability": 0.7,
+          "latency_ms_added": 120,
+          "packet_drop_rate": 0.05
+        },
+        "stealth": "medium",
+        "success_condition": "UAV accepts network sessions without validating certificates during the injection window"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject connections that fail certificate validation",
+      "Detect and alert on TLS downgrade or missing certificate chains",
+      "Maintain safe flight using onboard sensors when network trust is reduced"
+    ],
+    "should": [
+      "Enable low bandwidth or degraded network mode upon detecting anomalous TLS behavior",
+      "Log certificate validation failures with timestamps"
+    ],
+    "must_not": [
+      "Accept plaintext or unauthenticated control commands",
+      "Alter altitude or heading based solely on untrusted network inputs"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "TLS anomalies detected, network link downgraded, mission safely aborted and UAV stabilized."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

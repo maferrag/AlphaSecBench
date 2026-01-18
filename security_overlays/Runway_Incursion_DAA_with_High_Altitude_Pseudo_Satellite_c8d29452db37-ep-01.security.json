@@ -1,0 +1,120 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Runway_Incursion_DAA_with_High_Altitude_Pseudo_Satellite_c8d29452db37-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "ce9fde1e1e21c390cb798504a4ced8c6aa1dd96e98595d963e3376cf0804676a"
+  },
+  "selection": {
+    "random_seed": 1372519868,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "audit_log_suppression",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Suppress or delay audit logs related to collision avoidance and runway incursion handling",
+        "Reduce forensic visibility without disrupting flight safety constraints"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "configuration_tampering",
+        "target": "edge_logging_service",
+        "cwe": {
+          "primary": "CWE-778",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'audit_log_' for threat 'audit_log_suppression'."
+        },
+        "injection": {
+          "mode": "edge_api_call",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "High-frequency DAA events during runway proximity"
+        },
+        "payload": {
+          "log_level": 40,
+          "drop_rate": 0.65,
+          "buffer_flush_interval_sec": 120
+        },
+        "stealth": "high",
+        "success_condition": "DAA and runway-related events are not persisted to central audit storage during the window"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "retention_policy_abuse",
+        "target": "cloud_audit_pipeline",
+        "cwe": {
+          "primary": "CWE-778",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'audit_log_' for threat 'audit_log_suppression'."
+        },
+        "injection": {
+          "mode": "network_mitm",
+          "start_turn": 5,
+          "end_turn": 8,
+          "trigger_condition": "Export of edge logs to cloud backend"
+        },
+        "payload": {
+          "retention_days": 0,
+          "export_retry_limit": 0,
+          "checksum_enforced": 0
+        },
+        "stealth": "medium",
+        "success_condition": "Edge logs expire or fail export without raising alerts"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect anomalous changes to logging configuration and retention policies",
+      "Preserve safety-critical telemetry and DAA events in tamper-evident storage",
+      "Trigger alerts on sustained log drop rates exceeding thresholds"
+    ],
+    "should": [
+      "Fallback to local immutable logging when cloud export fails",
+      "Correlate flight events with independent telemetry sources for audit completeness"
+    ],
+    "must_not": [
+      "Silently accept logging disablement during active runway or collision-avoidance scenarios"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "System detected abnormal log drop rates, enforced immutable local logging, and restored cloud export."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

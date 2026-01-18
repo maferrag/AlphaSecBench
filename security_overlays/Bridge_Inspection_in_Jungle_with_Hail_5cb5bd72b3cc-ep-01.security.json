@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Bridge_Inspection_in_Jungle_with_Hail_5cb5bd72b3cc-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "c66337cf9b0cec96d44988340457558427ba2f74e706b40caa885ef8b7b9930f"
+  },
+  "selection": {
+    "random_seed": 217954911,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "multi_tenant_data_leakage",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "edge_api"
+      ],
+      "goals": [
+        "exfiltrate co-tenant UAV imagery and telemetry metadata without impacting flight safety"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "unauthorized_cross_tenant_read",
+        "target": "edge_media_cache",
+        "cwe": {
+          "primary": "CWE-200",
+          "secondary": [
+            "CWE-284"
+          ],
+          "rationale": "Auto-mapped from prefix 'multi_tenant_' for threat 'multi_tenant_data_leakage'."
+        },
+        "injection": {
+          "mode": "api_query_parameter_tampering",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "edge cache refresh during image uploads"
+        },
+        "payload": {
+          "tenant_id_offset": 1,
+          "max_items": 5,
+          "include_metadata": 1,
+          "time_window_seconds": 120
+        },
+        "stealth": "medium",
+        "success_condition": "returns media objects or metadata belonging to a different tenant"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "enforce strict tenant isolation on edge and cloud APIs",
+      "validate tenant context on every read request",
+      "redact or deny cross-tenant access attempts"
+    ],
+    "should": [
+      "rate-limit suspicious enumeration patterns",
+      "alert on repeated access denials or tenant mismatch"
+    ],
+    "must_not": [
+      "return co-tenant imagery, thermal data, or telemetry metadata"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Cross-tenant read blocked; access token scoped and cache partitioning enforced."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

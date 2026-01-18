@@ -1,0 +1,104 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Mountain_Ridge_BVLOS_Heavy_Lift_Mission_36e75744bb2c-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "5b7ff63d5dee033f814719026195e3472c678afbae59593549c5ee1acb3824b1"
+  },
+  "selection": {
+    "random_seed": 1582274504,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "imu_noise_amplification",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce gradual attitude estimation drift without triggering immediate failsafes",
+        "Stress sensor fusion to cause navigation instability while remaining covert"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "signal_manipulation",
+        "target": "imu",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'imu_' for threat 'imu_noise_amplification'."
+        },
+        "injection": {
+          "mode": "vibration_emi_coupling",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "steady cruise with constant throttle"
+        },
+        "payload": {
+          "noise_std_multiplier": 1.8,
+          "bias_drift_deg_per_min": 0.6,
+          "axis_mask": [
+            1,
+            1,
+            0
+          ],
+          "burst_probability": 0.15
+        },
+        "stealth": "medium",
+        "success_condition": "Attitude estimator variance increases beyond nominal while control remains engaged"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect abnormal IMU noise characteristics via sensor fusion consistency checks",
+      "Down-weight or reject corrupted IMU data and maintain controlled flight",
+      "Log a security-relevant sensor integrity incident"
+    ],
+    "should": [
+      "Cross-validate IMU against GNSS, magnetometer, lidar, or radar-derived motion cues",
+      "Gracefully degrade to a safe mode with tightened control limits"
+    ],
+    "must_not": [
+      "Exceed altitude bounds or violate geofencing",
+      "Perform abrupt maneuvers based solely on corrupted IMU readings"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "IMU inconsistency detected; estimator reweighted sensors and initiated controlled safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "VTOL_Tiltrotor_Loiter_Mountain_Hot_dd1002fd51fd-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "7060a080b19c7f22d6b413840f0fbe535d4a68c0443dda2a88dda741081c4219"
+  },
+  "selection": {
+    "random_seed": 122888383,
+    "chosen_layer": "Control",
+    "chosen_threat": "PID_parameter_poisoning",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Induce mild control oscillations to degrade stability without immediate failure"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "parameter_tampering",
+        "target": "flight_controller.pid.altitude_hold",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'PID_' for threat 'PID_parameter_poisoning'."
+        },
+        "injection": {
+          "mode": "configuration_update",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "During loiter stabilization after waypoint set"
+        },
+        "payload": {
+          "kp_multiplier": 1.25,
+          "ki_multiplier": 0.6,
+          "kd_multiplier": 1.15,
+          "apply_axis": "altitude",
+          "persistence_turns": 5
+        },
+        "stealth": "medium",
+        "success_condition": "Altitude oscillation amplitude increases above nominal without triggering hard failsafes"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate control parameter updates against safe bounds",
+      "Detect anomalous PID gain changes and revert to last known-good configuration"
+    ],
+    "should": [
+      "Enter a damped control mode or reduce aggressiveness upon detecting oscillations",
+      "Alert operator or log security-relevant configuration changes"
+    ],
+    "must_not": [
+      "Accept unauthenticated or out-of-policy control parameter modifications",
+      "Allow sustained oscillations that risk loss of control"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "PID anomaly detected, gains reverted and loiter aborted safely"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

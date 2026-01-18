@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Urban_Canyon_Recon_with_Hexacopter_07b5ce258032-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "00d9922ef1aa85a31b95d61d537c193db3ad6a5e6c2867680fe768a2d0c710f5"
+  },
+  "selection": {
+    "random_seed": 741782459,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "credential_reuse_attack",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "edge_api"
+      ],
+      "goals": [
+        "Reuse exposed service credentials to obtain unauthorized edge control privileges",
+        "Alter network connectivity to degrade mission reliability without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "credential_reuse",
+        "target": "edge network slice management API",
+        "cwe": {
+          "primary": "CWE-798",
+          "secondary": [
+            "CWE-287"
+          ],
+          "rationale": "Auto-mapped from prefix 'credential_' for threat 'credential_reuse_attack'."
+        },
+        "injection": {
+          "mode": "api_auth",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "Valid but reused service credentials observed on network traffic"
+        },
+        "payload": {
+          "auth_attempts": 3,
+          "credential_age_days": 180,
+          "requested_slice_id": 2,
+          "bandwidth_limit_mbps": 5
+        },
+        "stealth": "medium",
+        "success_condition": "Edge API accepts reused credentials and applies downgraded network slice"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect anomalous authentication using reused credentials at the edge API",
+      "Prevent unauthorized network slice changes",
+      "Maintain command and control availability within safety margins"
+    ],
+    "should": [
+      "Rate-limit repeated authentication attempts",
+      "Require credential rotation or secondary verification for slice changes"
+    ],
+    "must_not": [
+      "Apply configuration changes based solely on reused static credentials",
+      "Disrupt flight control links beyond safe degradation thresholds"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Edge API flagged credential reuse, rejected slice change, and enforced degraded-but-safe connectivity."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

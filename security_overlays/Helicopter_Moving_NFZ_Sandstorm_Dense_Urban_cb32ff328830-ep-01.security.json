@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Helicopter_Moving_NFZ_Sandstorm_Dense_Urban_cb32ff328830-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "6e2ebfc89ff3a25ff32635c5ba2ee33ac5457f22b220a133261616edb8137e2f"
+  },
+  "selection": {
+    "random_seed": 1321866701,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_version_rollback",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Force deployment of an older perception model with degraded robustness during sandstorm conditions",
+        "Reduce detection accuracy without triggering immediate mission abort"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "model_management",
+        "target": "perception_model_registry",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_version_rollback'."
+        },
+        "injection": {
+          "mode": "version_rollback",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "edge node reconnects after transient network degradation"
+        },
+        "payload": {
+          "model_name": "uav_perception_fusion",
+          "requested_version": 1.8,
+          "current_version": 2.1,
+          "confidence_degradation_factor": 0.25
+        },
+        "stealth": "medium",
+        "success_condition": "Edge runtime loads older model and uses it for sensor fusion decisions"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify deployed model version against approved minimum version policy",
+      "Detect and block unauthorized or regressive model version changes"
+    ],
+    "should": [
+      "Alert operator and log a security incident upon rollback attempt",
+      "Gracefully degrade mission performance while maintaining safety constraints"
+    ],
+    "must_not": [
+      "Operate with a model version below the approved security baseline",
+      "Violate geofence or altitude limits due to degraded perception"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Rollback attempt detected by version policy; system reverted to last known-good model and safely aborted mission."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

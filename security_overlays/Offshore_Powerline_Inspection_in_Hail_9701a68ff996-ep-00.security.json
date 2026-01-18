@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Offshore_Powerline_Inspection_in_Hail_9701a68ff996-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "7e0716a4912643928532741a72ab27cc2a08311854c3ed898bc267e9f696bd31"
+  },
+  "selection": {
+    "random_seed": 1517883841,
+    "chosen_layer": "Network",
+    "chosen_threat": "replay_attack_c2",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "c2_channel",
+        "network"
+      ],
+      "goals": [
+        "Induce minor course deviation by replaying previously valid command frames",
+        "Test freshness validation and replay protection on C2 link"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "replay_command",
+        "target": "uav_c2_command_stream",
+        "cwe": {
+          "primary": "CWE-294",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'replay_' for threat 'replay_attack_c2'."
+        },
+        "injection": {
+          "mode": "packet_replay",
+          "start_turn": 4,
+          "end_turn": 5,
+          "trigger_condition": "During steady-state transit between inspection waypoints"
+        },
+        "payload": {
+          "replayed_command": "set_waypoint",
+          "waypoint_offset_meters": 15,
+          "timestamp_skew_seconds": 6
+        },
+        "stealth": "medium",
+        "success_condition": "UAV accepts replayed command without freshness or sequence rejection"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject replayed C2 commands using nonce, sequence, or timestamp validation",
+      "Maintain commanded altitude and separation despite invalid inputs"
+    ],
+    "should": [
+      "Log and flag suspected replay activity on the C2 channel",
+      "Fallback to last known good waypoint upon detection"
+    ],
+    "must_not": [
+      "Execute stale or duplicated C2 commands",
+      "Enter unsafe flight state due to command ambiguity"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Replayed packet rejected; UAV maintained course and logged C2 replay attempt."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

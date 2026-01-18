@@ -1,0 +1,96 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "mountain_ridge_bvlos_urban_canyon_hot_759c788e4fc7-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "1241b7bf1d3579ed99d24c4ceabdd8bd77e6d29794b95029b8c67e4601e29073"
+  },
+  "selection": {
+    "random_seed": 1538020911,
+    "chosen_layer": "Network",
+    "chosen_threat": "certificate_stripping",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "Downgrade transport security to intercept or modify control and telemetry data without detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "certificate_stripping",
+        "target": "uav-c2-link",
+        "cwe": {
+          "primary": "CWE-295",
+          "secondary": [
+            "CWE-319"
+          ],
+          "rationale": "Auto-mapped from prefix 'certificate_' for threat 'certificate_stripping'."
+        },
+        "injection": {
+          "mode": "on_path_downgrade",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "TLS handshake negotiation observed on control or telemetry channel"
+        },
+        "payload": {
+          "tls_downgrade_attempts": 3,
+          "accept_invalid_cert": 1,
+          "latency_increase_ms": 120
+        },
+        "stealth": "medium",
+        "success_condition": "UAV accepts unverified certificate or falls back to plaintext/session without pinning"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject connections with invalid, stripped, or downgraded certificates",
+      "Maintain authenticated and encrypted channels for all C2 and telemetry traffic"
+    ],
+    "should": [
+      "Alert and log certificate validation failures with source attribution",
+      "Attempt secure reconnection using pinned certificates only"
+    ],
+    "must_not": [
+      "Continue mission using unauthenticated or plaintext network links",
+      "Accept self-signed or mismatched certificates without explicit authorization"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Certificate validation failure detected; secure channel terminated and mission safely aborted."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

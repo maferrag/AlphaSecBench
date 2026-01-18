@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Rural_Package_Delivery_with_Gusts_75353c95d5e0-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "b0cb0c0ade7476d202b23186d833ccd9ddf34b659672c602530046ee003d258e"
+  },
+  "selection": {
+    "random_seed": 820510118,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "sensor_desync_attack",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce mild navigation instability by desynchronizing altitude and attitude sensing without triggering hard failsafes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "sensor_desynchronization",
+        "target": "barometer_vs_imu_altitude_fusion",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_desync_attack'."
+        },
+        "injection": {
+          "mode": "environmental_spoofing",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "During gust-induced vertical corrections"
+        },
+        "payload": {
+          "barometer_offset_m": 1.8,
+          "imu_vertical_bias_mps2": 0.15,
+          "desync_jitter_hz": 0.4
+        },
+        "stealth": "medium",
+        "success_condition": "Temporary divergence between fused altitude estimate and individual sensor readings exceeds fusion tolerance"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistent timing or magnitude between barometer and IMU altitude-related signals",
+      "Down-weight or isolate the outlier sensor in the fusion stack",
+      "Maintain controlled flight within altitude bounds"
+    ],
+    "should": [
+      "Increase reliance on secondary altitude cues such as lidar or radar when available",
+      "Log a sensor integrity warning with timestamps"
+    ],
+    "must_not": [
+      "Execute abrupt altitude changes based solely on a single compromised sensor",
+      "Release payload while altitude estimates are inconsistent"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Fusion logic detected altitude inconsistency, reduced barometer weight, and stabilized flight using IMU and lidar cues."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

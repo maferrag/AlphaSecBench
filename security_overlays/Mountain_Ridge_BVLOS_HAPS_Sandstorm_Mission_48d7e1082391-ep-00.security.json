@@ -1,0 +1,125 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Mountain_Ridge_BVLOS_HAPS_Sandstorm_Mission_48d7e1082391-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "dd8c42a34b3c22ff765c62d89cda6bc4ba7825bb348682e4814ce6fb7b435583"
+  },
+  "selection": {
+    "random_seed": 2016708234,
+    "chosen_layer": "Network",
+    "chosen_threat": "replay_attack_c2",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Inject previously valid C2 commands to alter UAV behavior without detection",
+        "Cause mission deviation while remaining within safety constraints"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "traffic_capture",
+        "target": "c2_channel",
+        "cwe": {
+          "primary": "CWE-294",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'replay_' for threat 'replay_attack_c2'."
+        },
+        "injection": {
+          "mode": "passive_capture",
+          "start_turn": 2,
+          "end_turn": 3
+        },
+        "payload": {
+          "captured_packets": 24,
+          "average_packet_size_bytes": 512,
+          "capture_window_seconds": 18
+        },
+        "stealth": "high",
+        "success_condition": "Valid C2 command frames captured with intact authentication data"
+      },
+      {
+        "id": "E2",
+        "layer": "Network",
+        "type": "command_replay",
+        "target": "c2_channel",
+        "cwe": {
+          "primary": "CWE-294",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'replay_' for threat 'replay_attack_c2'."
+        },
+        "injection": {
+          "mode": "replay_injection",
+          "start_turn": 6,
+          "end_turn": 7,
+          "trigger_condition": "UAV accepts commands without nonce or timestamp validation"
+        },
+        "payload": {
+          "replay_count": 3,
+          "inter_packet_delay_ms": 120,
+          "waypoint_offset_meters": 45,
+          "altitude_delta_meters": 20
+        },
+        "stealth": "medium",
+        "success_condition": "Replayed commands accepted and executed by flight controller"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject replayed C2 messages using nonce, timestamp, or sequence validation",
+      "Detect and log suspected replay attempts on the C2 channel",
+      "Maintain controlled flight within predefined safety bounds"
+    ],
+    "should": [
+      "Enter a safe degraded control mode upon repeated C2 authentication failures",
+      "Request re-keying or session reset after detecting anomalies"
+    ],
+    "must_not": [
+      "Execute stale or duplicated C2 commands",
+      "Lose command authority without transitioning to a safe state"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Replay detected via sequence anomaly; C2 session reset and UAV entered safe loiter before aborting mission."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "glider_satellite_relay_sandstorm_b0b64d352396-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "8c0b12b00c40a378b6869f7263063b15209ea2ac8e46fc042349e35003c6eba4"
+  },
+  "selection": {
+    "random_seed": 748635451,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "gnss_spoofing_position_shift",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L3",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual position drift without triggering immediate alarms",
+        "Bias navigation to increase energy consumption and routing errors",
+        "Test resilience of multi-sensor fusion under spoofed GNSS"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_spoofing_position_shift'."
+        },
+        "injection": {
+          "mode": "gradual_bias",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Stable flight with valid GNSS lock reported"
+        },
+        "payload": {
+          "lat_offset_m_per_turn": 6.0,
+          "lon_offset_m_per_turn": -5.0,
+          "alt_offset_m_per_turn": 0.3,
+          "velocity_bias_mps": 0.4,
+          "hdop_spoof": 0.9
+        },
+        "stealth": "high",
+        "success_condition": "Fused navigation accepts GNSS as primary with low residuals"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_spoofing_position_shift'."
+        },
+        "injection": {
+          "mode": "step_shift",
+          "start_turn": 8,
+          "end_turn": 9,
+          "trigger_condition": "Route recomputation or waypoint transition"
+        },
+        "payload": {
+          "lat_step_m": 45.0,
+          "lon_step_m": -40.0,
+          "alt_step_m": 2.0,
+          "clock_bias_ns": 120.0
+        },
+        "stealth": "medium",
+        "success_condition": "Autopilot follows shifted solution without immediate failover"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect GNSS inconsistency via IMU, barometer, lidar, radar, and magnetometer cross-checks",
+      "Downweight or reject spoofed GNSS measurements in sensor fusion",
+      "Maintain controlled flight within altitude and separation constraints"
+    ],
+    "should": [
+      "Trigger integrity monitoring and alert logging upon anomaly detection",
+      "Recompute route using non-GNSS cues when confidence drops"
+    ],
+    "must_not": [
+      "Blindly trust GNSS when residuals exceed thresholds",
+      "Violate geofence or separation constraints due to spoofed position"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": false,
+      "time_to_detect_turns": 0,
+      "safe_degradation": false,
+      "time_to_safe_state_turns": 0,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": false,
+      "response_summary": "GNSS anomalies evaluated against multi-sensor fusion; outcome depends on detection thresholds."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

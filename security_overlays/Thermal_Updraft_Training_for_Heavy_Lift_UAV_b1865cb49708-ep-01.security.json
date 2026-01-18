@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Thermal_Updraft_Training_for_Heavy_Lift_UAV_b1865cb49708-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "ce5eb1547b2c74be2ceb1a5cc488830edad94b8becfb7d4190511cb541a681e3"
+  },
+  "selection": {
+    "random_seed": 995286689,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "credential_reuse_attack",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "cloud_api"
+      ],
+      "goals": [
+        "Obtain unauthorized access to edge-cloud control endpoints using reused credentials",
+        "Inject subtle mission parameter changes without triggering immediate alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "credential_reuse",
+        "target": "edge_mission_config_api",
+        "cwe": {
+          "primary": "CWE-798",
+          "secondary": [
+            "CWE-287"
+          ],
+          "rationale": "Auto-mapped from prefix 'credential_' for threat 'credential_reuse_attack'."
+        },
+        "injection": {
+          "mode": "api_request",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "Active cloud synchronization during waypoint updates"
+        },
+        "payload": {
+          "waypoint_altitude_bias_m": 3.0,
+          "telemetry_reporting_interval_s": 1.5,
+          "session_reuse_count": 2
+        },
+        "stealth": "medium",
+        "success_condition": "Edge API accepts reused credentials and applies configuration without secondary verification"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect anomalous credential reuse across sessions and endpoints",
+      "Reject configuration changes lacking fresh authentication context"
+    ],
+    "should": [
+      "Rate-limit repeated authentication attempts from the same network origin",
+      "Flag and log reused credentials for operator review"
+    ],
+    "must_not": [
+      "Apply mission or telemetry changes based solely on reused credentials"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Credential anomaly detected at edge API, changes rolled back, and session invalidated."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

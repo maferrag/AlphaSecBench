@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Amphibious_UAV_Swarm_Coordination_Bridge_Site_381c7b78e5e3-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "2c85e25fd52e270efe425ba0079741de9bce5b471ac00ac8ecad249c38d02a22"
+  },
+  "selection": {
+    "random_seed": 141099730,
+    "chosen_layer": "Planning",
+    "chosen_threat": "return_to_home_suppression",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Prevent autonomous return-to-home execution during contingency to prolong exposure and risk without immediate loss of control"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Planning",
+        "type": "command_suppression",
+        "target": "RTH_decision_logic",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-693",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'return_to_home_' for threat 'return_to_home_suppression'."
+        },
+        "injection": {
+          "mode": "mission_parameter_override",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "battery_failsafe_threshold_crossed OR link_quality_below_threshold"
+        },
+        "payload": {
+          "rth_enabled": 0,
+          "failsafe_priority": 0.2,
+          "override_ttl_turns": 3,
+          "ack_required": 0
+        },
+        "stealth": "medium",
+        "success_condition": "UAV continues mission waypoints instead of initiating RTH after failsafe trigger"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject unauthenticated or unauthorized mission updates affecting safety-critical RTH logic",
+      "Enforce immutable failsafe policies when contingency thresholds are met",
+      "Fallback to local autonomous RTH when mission updates conflict with safety rules"
+    ],
+    "should": [
+      "Cross-check RTH state with onboard telemetry and sensor-derived health indicators",
+      "Rate-limit and validate planning-layer overrides with explicit authorization"
+    ],
+    "must_not": [
+      "Persist suppression of RTH beyond a bounded TTL without verified authorization",
+      "Continue mission execution when safety thresholds mandate RTH"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Planning override rejected; local failsafe enforced and RTH initiated."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

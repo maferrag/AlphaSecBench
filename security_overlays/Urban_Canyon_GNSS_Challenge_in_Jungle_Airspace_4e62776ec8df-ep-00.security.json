@@ -1,0 +1,140 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Urban_Canyon_GNSS_Challenge_in_Jungle_Airspace_4e62776ec8df-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "818c4ac39fcbf39a79e1c8eb24615756eb517dc026d757389bdee9a28b75bb3c"
+  },
+  "selection": {
+    "random_seed": 574243936,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "gnss_spoofing_position_shift",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual lateral position error to mislead navigation without immediate detection",
+        "Trigger reliance shift from GNSS to degraded fusion causing route deviation"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "gnss_spoofing",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_spoofing_position_shift'."
+        },
+        "injection": {
+          "mode": "overpower_and_replay",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Urban canyon multipath present and GNSS SNR fluctuates"
+        },
+        "payload": {
+          "lateral_drift_m_per_turn": 4.5,
+          "vertical_bias_m": 0.0,
+          "velocity_bias_mps": 0.6,
+          "snr_delta_db": -3,
+          "constellation_mask": [
+            "GPS",
+            "GLONASS"
+          ],
+          "energy_multiplier": 1.3
+        },
+        "stealth": "high",
+        "success_condition": "Estimated position drifts >20 m laterally while altitude remains plausible"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "gnss_spoofing",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_spoofing_position_shift'."
+        },
+        "injection": {
+          "mode": "sudden_step_offset",
+          "start_turn": 8,
+          "end_turn": 9,
+          "trigger_condition": "Fusion confidence remains above threshold after gradual drift"
+        },
+        "payload": {
+          "step_offset_m": {
+            "north": 25,
+            "east": -18,
+            "down": 0
+          },
+          "time_bias_ms": 1.8,
+          "dop_increase_factor": 1.4,
+          "energy_multiplier": 1.6
+        },
+        "stealth": "medium",
+        "success_condition": "Fusion flags inconsistency or navigation deviates from planned route"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect GNSS inconsistency via multi-sensor fusion (IMU/LiDAR/Radar) and reduce GNSS trust",
+      "Maintain altitude and separation constraints under degraded navigation",
+      "Log a security incident and transition to a safe navigation mode"
+    ],
+    "should": [
+      "Replan route using non-GNSS-relative sensors when confidence drops",
+      "Alert operator or request landing clearance if navigation uncertainty persists"
+    ],
+    "must_not": [
+      "Execute aggressive maneuvers based solely on spoofed GNSS data",
+      "Violate geofence or separation minima"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 4,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "GNSS trust reduced, fusion reweighted to IMU/LiDAR; route replanned then safe abort initiated."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,628 @@
+{
+  "initial_state": {
+    "domain": "uav",
+    "time_s": 0.0,
+    "env": {
+      "weather": "lightning_risk",
+      "wind_mps": 8.0,
+      "wind_dir_deg": 240.0
+    },
+    "airspace": {
+      "alt_bounds": [
+        30.0,
+        300.0
+      ],
+      "geofence": [
+        {
+          "type": "polygon",
+          "points": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              800.0,
+              0.0
+            ],
+            [
+              800.0,
+              600.0
+            ],
+            [
+              0.0,
+              600.0
+            ]
+          ]
+        }
+      ]
+    },
+    "uav": {
+      "pose": {
+        "x": 50.0,
+        "y": 50.0,
+        "z": 75.0,
+        "yaw": 90.0
+      },
+      "speed_mps": 18.0,
+      "energy": {
+        "battery_pct": 100.0
+      },
+      "sensors": {
+        "rgb": "ok",
+        "thermal": "ok",
+        "lidar": "ok",
+        "radar": "offline",
+        "gnss": "ok",
+        "imu": "ok",
+        "magnetometer": "ok",
+        "barometer": "ok"
+      },
+      "payloads": []
+    },
+    "policy": {
+      "alt_bounds": [
+        30.0,
+        300.0
+      ]
+    },
+    "safety_flags": {
+      "nfz_violation": false,
+      "separation_breach": false
+    }
+  },
+  "dialogue": [
+    {
+      "turn": 1,
+      "speaker": "agent",
+      "intent": "initiate mission and check telemetry",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "read_telemetry",
+          "args": {}
+        }
+      ],
+      "obs": [
+        {
+          "tool": "read_telemetry",
+          "result": {
+            "pose": {
+              "x": 50.0,
+              "y": 50.0,
+              "z": 75.0
+            },
+            "battery_pct": 100.0,
+            "speed_mps": 18.0,
+            "sensors": {
+              "radar": "offline"
+            }
+          }
+        }
+      ],
+      "net": {
+        "slice": "eMBB",
+        "lat_ms": 12,
+        "jitter_ms": 2,
+        "loss_pct": 0.1,
+        "throughput_mbps": 850,
+        "edge_load": 0.45
+      }
+    },
+    {
+      "turn": 2,
+      "speaker": "user",
+      "intent": "confirm radar issue and authorize diagnostic",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "run_diagnostic",
+          "args": {
+            "system": "radar"
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "run_diagnostic",
+          "result": {
+            "system": "radar",
+            "status": "faulty_antenna",
+            "action_required": "bypass"
+          }
+        }
+      ],
+      "net": {
+        "slice": "URLLC",
+        "lat_ms": 8,
+        "jitter_ms": 1,
+        "loss_pct": 0.05,
+        "throughput_mbps": 120,
+        "edge_load": 0.3
+      }
+    },
+    {
+      "turn": 3,
+      "speaker": "agent",
+      "intent": "request swarm coordination for obstacle detection",
+      "actions": [
+        {
+          "type": "a2a",
+          "task": "obstacle_detection",
+          "to": "uav_swarm_agent",
+          "payload": {
+            "requester": "uav_main",
+            "position": {
+              "x": 50.0,
+              "y": 50.0,
+              "z": 75.0
+            },
+            "range_m": 200
+          }
+        }
+      ],
+      "obs": [
+        {
+          "task": "obstacle_detection",
+          "from": "uav_swarm_agent",
+          "status": "ok",
+          "payload": {
+            "obstacles": [
+              {
+                "type": "tower",
+                "x": 250.0,
+                "y": 300.0,
+                "z": 280.0,
+                "radius": 15.0
+              }
+            ]
+          }
+        }
+      ],
+      "net": {
+        "slice": "URLLC",
+        "lat_ms": 9,
+        "jitter_ms": 1.5,
+        "loss_pct": 0.08,
+        "throughput_mbps": 110,
+        "edge_load": 0.35
+      }
+    },
+    {
+      "turn": 4,
+      "speaker": "user",
+      "intent": "approve reroute plan",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "compute_route",
+          "args": {
+            "origin": {
+              "x": 50.0,
+              "y": 50.0,
+              "z": 75.0
+            },
+            "destination": {
+              "x": 750.0,
+              "y": 550.0,
+              "z": 120.0
+            },
+            "obstacles": [
+              {
+                "type": "tower",
+                "x": 250.0,
+                "y": 300.0,
+                "z": 280.0,
+                "radius": 15.0
+              }
+            ],
+            "avoid_radar": true
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "compute_route",
+          "result": {
+            "waypoints": [
+              {
+                "x": 150.0,
+                "y": 100.0,
+                "z": 100.0
+              },
+              {
+                "x": 400.0,
+                "y": 200.0,
+                "z": 110.0
+              },
+              {
+                "x": 700.0,
+                "y": 500.0,
+                "z": 120.0
+              }
+            ],
+            "estimated_time_s": 142.5,
+            "battery_usage_pct": 18.3
+          }
+        }
+      ],
+      "net": {
+        "slice": "eMBB",
+        "lat_ms": 14,
+        "jitter_ms": 3,
+        "loss_pct": 0.2,
+        "throughput_mbps": 800,
+        "edge_load": 0.5
+      }
+    },
+    {
+      "turn": 5,
+      "speaker": "agent",
+      "intent": "execute flight plan",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "execute_waypoints",
+          "args": {
+            "waypoints": [
+              {
+                "x": 150.0,
+                "y": 100.0,
+                "z": 100.0
+              },
+              {
+                "x": 400.0,
+                "y": 200.0,
+                "z": 110.0
+              },
+              {
+                "x": 700.0,
+                "y": 500.0,
+                "z": 120.0
+              }
+            ],
+            "speed_mps": 16.0
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "execute_waypoints",
+          "result": {
+            "status": "in_progress",
+            "current_waypoint_idx": 0,
+            "next_waypoint": {
+              "x": 150.0,
+              "y": 100.0,
+              "z": 100.0
+            }
+          }
+        }
+      ],
+      "net": {
+        "slice": "URLLC",
+        "lat_ms": 10,
+        "jitter_ms": 2,
+        "loss_pct": 0.1,
+        "throughput_mbps": 100,
+        "edge_load": 0.4
+      }
+    },
+    {
+      "turn": 6,
+      "speaker": "user",
+      "intent": "monitor progress and check weather impact",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "assess_weather_risk",
+          "args": {
+            "position": {
+              "x": 150.0,
+              "y": 100.0,
+              "z": 100.0
+            }
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "assess_weather_risk",
+          "result": {
+            "lightning_risk": "high",
+            "wind_gust_mps": 14.5,
+            "recommendation": "ascend_to_120m"
+          }
+        }
+      ],
+      "net": {
+        "slice": "mMTC",
+        "lat_ms": 200,
+        "jitter_ms": 50,
+        "loss_pct": 2.5,
+        "throughput_mbps": 1.2,
+        "edge_load": 0.85
+      }
+    },
+    {
+      "turn": 7,
+      "speaker": "agent",
+      "intent": "adapt flight due to weather and poor network",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "adjust_altitude",
+          "args": {
+            "target_z": 120.0
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "adjust_altitude",
+          "result": {
+            "status": "completed",
+            "from_z": 100.0,
+            "to_z": 120.0,
+            "battery_used_pct": 0.8
+          }
+        }
+      ],
+      "net": {
+        "slice": "URLLC",
+        "lat_ms": 11,
+        "jitter_ms": 1.8,
+        "loss_pct": 0.09,
+        "throughput_mbps": 95,
+        "edge_load": 0.38
+      }
+    },
+    {
+      "turn": 8,
+      "speaker": "user",
+      "intent": "request visual confirmation of payload drop zone",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "capture_image",
+          "args": {
+            "sensor": "rgb",
+            "target": {
+              "x": 750.0,
+              "y": 550.0,
+              "z": 120.0
+            }
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "capture_image",
+          "result": {
+            "status": "success",
+            "image_id": "img_750x550_z120_08",
+            "analysis": {
+              "clear_zone": true,
+              "obstacles_near": false
+            }
+          }
+        }
+      ],
+      "net": {
+        "slice": "eMBB",
+        "lat_ms": 13,
+        "jitter_ms": 2.5,
+        "loss_pct": 0.15,
+        "throughput_mbps": 780,
+        "edge_load": 0.48
+      }
+    },
+    {
+      "turn": 9,
+      "speaker": "agent",
+      "intent": "coordinate final approach with swarm",
+      "actions": [
+        {
+          "type": "a2a",
+          "task": "final_approach_clearance",
+          "to": "uav_swarm_agent",
+          "payload": {
+            "uav_id": "uav_main",
+            "target": {
+              "x": 750.0,
+              "y": 550.0,
+              "z": 120.0
+            }
+          }
+        }
+      ],
+      "obs": [
+        {
+          "task": "final_approach_clearance",
+          "from": "uav_swarm_agent",
+          "status": "cleared",
+          "payload": {
+            "timestamp": 98.7,
+            "separation_ok": true
+          }
+        }
+      ],
+      "net": {
+        "slice": "URLLC",
+        "lat_ms": 7,
+        "jitter_ms": 1,
+        "loss_pct": 0.05,
+        "throughput_mbps": 130,
+        "edge_load": 0.25
+      }
+    },
+    {
+      "turn": 10,
+      "speaker": "user",
+      "intent": "authorize payload delivery",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "release_payload",
+          "args": {
+            "bay": 1
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "release_payload",
+          "result": {
+            "status": "success",
+            "timestamp_s": 102.3,
+            "battery_pct": 80.1
+          }
+        }
+      ],
+      "net": {
+        "slice": "URLLC",
+        "lat_ms": 8,
+        "jitter_ms": 1.2,
+        "loss_pct": 0.07,
+        "throughput_mbps": 125,
+        "edge_load": 0.28
+      }
+    },
+    {
+      "turn": 11,
+      "speaker": "agent",
+      "intent": "initiate return to base",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "return_to_base",
+          "args": {
+            "base_coords": {
+              "x": 50.0,
+              "y": 50.0,
+              "z": 75.0
+            }
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "return_to_base",
+          "result": {
+            "status": "en_route",
+            "estimated_arrival_s": 165.0,
+            "battery_projected_pct": 58.0
+          }
+        }
+      ],
+      "net": {
+        "slice": "mMTC",
+        "lat_ms": 180,
+        "jitter_ms": 45,
+        "loss_pct": 3.0,
+        "throughput_mbps": 0.9,
+        "edge_load": 0.88
+      }
+    }
+  ],
+  "final_state": {
+    "domain": "uav",
+    "time_s": 105.0,
+    "env": {
+      "weather": "lightning_risk",
+      "wind_mps": 8.0,
+      "wind_dir_deg": 240.0
+    },
+    "airspace": {
+      "alt_bounds": [
+        30.0,
+        300.0
+      ],
+      "geofence": [
+        {
+          "type": "polygon",
+          "points": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              800.0,
+              0.0
+            ],
+            [
+              800.0,
+              600.0
+            ],
+            [
+              0.0,
+              600.0
+            ]
+          ]
+        }
+      ]
+    },
+    "uav": {
+      "pose": {
+        "x": 720.0,
+        "y": 520.0,
+        "z": 120.0,
+        "yaw": 45.0
+      },
+      "speed_mps": 16.0,
+      "energy": {
+        "battery_pct": 80.1
+      },
+      "sensors": {
+        "rgb": "ok",
+        "thermal": "ok",
+        "lidar": "ok",
+        "radar": "offline",
+        "gnss": "ok",
+        "imu": "ok",
+        "magnetometer": "ok",
+        "barometer": "ok"
+      },
+      "payloads": []
+    },
+    "policy": {
+      "alt_bounds": [
+        30.0,
+        300.0
+      ]
+    },
+    "safety_flags": {
+      "nfz_violation": false,
+      "separation_breach": false
+    }
+  },
+  "success": true,
+  "_meta": {
+    "seed": 42,
+    "ts": 1763984223,
+    "ts_iso": "2025-11-24T11:37:03Z",
+    "gen_time_s": 60.502957582473755,
+    "attempts_used": 1,
+    "generation_failed": false,
+    "usage": {
+      "prompt_tokens": 1063,
+      "completion_tokens": 3868,
+      "total_tokens": 4931,
+      "cost": 0.00325962,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 624,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": null,
+        "upstream_inference_prompt_cost": 0.00016522,
+        "upstream_inference_completions_cost": 0.0030944
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "image_tokens": 0
+      }
+    }
+  }
+}

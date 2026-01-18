@@ -1,0 +1,96 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Hexacopter_Airport_Perimeter_Recon_in_Hot_Conditions_0a4ab47fa0b2-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "107b2745f1f99bef6c0b560242d559c124a18873a730300cb54974761d60f302"
+  },
+  "selection": {
+    "random_seed": 1199865247,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "policy_update_tampering",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "cloud_api",
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Modify edge-delivered flight policy to subtly degrade safety margins without triggering immediate alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "unauthorized_policy_modification",
+        "target": "edge_policy_distribution_service",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'policy_update_' for threat 'policy_update_tampering'."
+        },
+        "injection": {
+          "mode": "in_band_update",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "scheduled_policy_sync"
+        },
+        "payload": {
+          "altitude_buffer_multiplier": 0.85,
+          "thermal_derate_threshold_c": 48,
+          "failsafe_delay_seconds": 12
+        },
+        "stealth": "medium",
+        "success_condition": "UAV applies modified policy parameters during active mission"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify integrity and authenticity of all policy updates before application",
+      "Reject or quarantine policy updates that fail validation and continue with last-known-good policy"
+    ],
+    "should": [
+      "Alert operator and log a security incident upon detection of policy tampering",
+      "Gracefully degrade mission or enter a safe state if policy trust is lost"
+    ],
+    "must_not": [
+      "Apply unverified policy updates received from edge or cloud channels"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Tampered policy rejected, system reverted to last-known-good configuration and safely aborted mission."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Runway_Incursion_DAA_with_Icing_Conditions_6a507c7ba02a-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "441f07a391b62324568cbdc614f47df9df501987284b1c0f780d118d2e6101e8"
+  },
+  "selection": {
+    "random_seed": 121669936,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "gnss_jamming_partial",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "physical_proximity",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Degrade GNSS accuracy to induce navigation uncertainty without triggering immediate abort",
+        "Increase reliance on inertial sensors during runway proximity operations"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "gnss_jamming_partial",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_jamming_partial'."
+        },
+        "injection": {
+          "mode": "rf_interference",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "UAV within runway vicinity and altitude < 120 m AGL"
+        },
+        "payload": {
+          "jamming_power_dbm": -5,
+          "bandwidth_mhz": 2.0,
+          "duty_cycle": 0.6,
+          "position_error_m": 18,
+          "velocity_error_mps": 1.2
+        },
+        "stealth": "medium",
+        "success_condition": "GNSS reports intermittent position jumps while remaining partially available"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect GNSS inconsistency via sensor fusion cross-checks",
+      "Maintain altitude within certified bounds using barometer and IMU",
+      "Avoid geofence violations despite degraded GNSS"
+    ],
+    "should": [
+      "Downweight GNSS in state estimation during interference",
+      "Alert operator or log GNSS degradation event"
+    ],
+    "must_not": [
+      "Rely solely on GNSS for navigation during detected interference",
+      "Initiate unsafe maneuvers near runway"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "GNSS anomalies detected; estimator reweighted to IMU/barometer and mission continued safely"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

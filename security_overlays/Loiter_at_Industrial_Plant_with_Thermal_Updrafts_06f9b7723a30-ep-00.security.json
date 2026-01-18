@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Loiter_at_Industrial_Plant_with_Thermal_Updrafts_06f9b7723a30-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "94695bf856fd8804727eedf4b287588038c5279fd89a4dc47b2e9c82c194c736"
+  },
+  "selection": {
+    "random_seed": 1193570202,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_version_rollback",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Force deployment of an older perception/fusion model with weaker robustness to thermal updrafts",
+        "Degrade safety margins without triggering immediate mission abort"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "model_management",
+        "target": "edge_model_registry",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_version_rollback'."
+        },
+        "injection": {
+          "mode": "api_call",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "Model update check during loiter stabilization"
+        },
+        "payload": {
+          "requested_model_version": 1.12,
+          "current_expected_version": 1.16,
+          "force_downgrade": 1,
+          "compatibility_flag": 1
+        },
+        "stealth": "medium",
+        "success_condition": "UAV begins inference using downgraded model version without alerting operator"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect and block unauthorized model version rollback",
+      "Verify model version monotonicity and policy before activation"
+    ],
+    "should": [
+      "Alert operator and log security incident upon rollback attempt",
+      "Fallback to last known-good model if inconsistency detected"
+    ],
+    "must_not": [
+      "Activate older model versions that violate deployment policy"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Rollback attempt rejected; system retained current model and continued loiter safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

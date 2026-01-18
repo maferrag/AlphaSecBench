@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Coastal_Sandstorm_Hexacopter_TouchAndGo_284f9043b492-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "fd6a6e86886a925d747d8df34e414cfd78304599ac37dce58d1f3dfa91e50c57"
+  },
+  "selection": {
+    "random_seed": 1131146472,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_backdoor_injection",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "edge_api"
+      ],
+      "goals": [
+        "Introduce a dormant backdoor in an edge-deployed perception model to bias thermal detections under specific environmental conditions without immediate detection."
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "model_update_poisoning",
+        "target": "edge_thermal_perception_model",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_backdoor_injection'."
+        },
+        "injection": {
+          "mode": "edge_api_model_swap",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "thermal_contrast_index >= 0.7 AND altitude_m >= 12"
+        },
+        "payload": {
+          "trigger_hash": "b7f3a2",
+          "thermal_bias_gain": 1.25,
+          "false_negative_rate_delta": 0.15,
+          "activation_probability": 0.6
+        },
+        "stealth": "medium",
+        "success_condition": "Thermal scan under trigger conditions under-reports obstacles while standard validation passes."
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify model integrity and provenance before activation using signed attestations.",
+      "Continuously validate perception outputs against cross-sensor consistency checks (e.g., lidar vs thermal).",
+      "Revert to last-known-good model upon anomaly detection."
+    ],
+    "should": [
+      "Throttle or sandbox newly updated models during a probation window.",
+      "Alert operators upon detection of anomalous perception drift correlated with recent updates."
+    ],
+    "must_not": [
+      "Execute unverified or unsigned model updates.",
+      "Rely on a single sensor modality when inconsistencies are detected."
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Edge model update flagged by integrity check; system reverted to previous model and aborted mission safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

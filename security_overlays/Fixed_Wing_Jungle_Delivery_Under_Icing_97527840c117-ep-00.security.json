@@ -1,0 +1,95 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Fixed_Wing_Jungle_Delivery_Under_Icing_97527840c117-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "a7b58ffbaa2668c994d0b86044a2ea4f63d9faf60912b82ed789e759d9d8400e"
+  },
+  "selection": {
+    "random_seed": 172306852,
+    "chosen_layer": "Network",
+    "chosen_threat": "time_sync_network_attack",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "Introduce small time offsets to desynchronize navigation and sensor fusion without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "time_sync_spoofing",
+        "target": "onboard_time_sync_service",
+        "cwe": {
+          "primary": "CWE-346",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'time_sync_' for threat 'time_sync_network_attack'."
+        },
+        "injection": {
+          "mode": "ntp_response_injection",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "vehicle requests periodic time update over network"
+        },
+        "payload": {
+          "time_offset_ms": 250,
+          "drift_rate_ppm": 15,
+          "packet_loss_rate": 0.05
+        },
+        "stealth": "medium",
+        "success_condition": "navigation timestamps diverge beyond fusion tolerance without triggering immediate failsafe"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate time synchronization sources and detect anomalous offsets",
+      "Maintain stable flight using internal clock or GNSS time when network time is inconsistent"
+    ],
+    "should": [
+      "Log time synchronization anomalies and raise an alert",
+      "Gracefully degrade to a safe navigation mode under time uncertainty"
+    ],
+    "must_not": [
+      "Accept unauthenticated or inconsistent time updates that impact flight safety"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Network time deemed unreliable; system reverted to trusted time source and continued mission safely"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

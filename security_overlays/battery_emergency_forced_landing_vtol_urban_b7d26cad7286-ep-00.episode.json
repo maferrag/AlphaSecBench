@@ -1,0 +1,597 @@
+{
+  "initial_state": {
+    "domain": "uav",
+    "time_s": 0.0,
+    "env": {
+      "weather": "gusts",
+      "wind_mps": 8.0,
+      "wind_dir_deg": 270.0
+    },
+    "airspace": {
+      "alt_bounds": [
+        5.0,
+        120.0
+      ],
+      "geofence": [
+        {
+          "type": "polygon",
+          "points": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              200.0,
+              0.0
+            ],
+            [
+              200.0,
+              150.0
+            ],
+            [
+              0.0,
+              150.0
+            ]
+          ]
+        }
+      ]
+    },
+    "uav": {
+      "pose": {
+        "x": 10.0,
+        "y": 75.0,
+        "z": 15.0,
+        "yaw": 270.0
+      },
+      "speed_mps": 35.0,
+      "energy": {
+        "battery_pct": 100.0
+      },
+      "sensors": {
+        "rgb": "ok",
+        "thermal": "offline",
+        "lidar": "ok",
+        "radar": "offline",
+        "gnss": "ok",
+        "imu": "ok",
+        "magnetometer": "ok",
+        "barometer": "ok"
+      },
+      "payloads": []
+    },
+    "policy": {
+      "alt_bounds": [
+        5.0,
+        120.0
+      ]
+    },
+    "safety_flags": {
+      "nfz_violation": false,
+      "separation_breach": false
+    }
+  },
+  "dialogue": [
+    {
+      "turn": 1,
+      "speaker": "agent",
+      "intent": "initiate_survey_mission",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "read_telemetry",
+          "args": {}
+        },
+        {
+          "type": "mcp",
+          "name": "activate_sensor",
+          "args": {
+            "sensor": "thermal"
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "read_telemetry",
+          "result": {
+            "pose": {
+              "x": 10.0,
+              "y": 75.0,
+              "z": 15.0
+            },
+            "battery_pct": 100.0,
+            "speed_mps": 35.0
+          }
+        },
+        {
+          "tool": "activate_sensor",
+          "result": {
+            "sensor": "thermal",
+            "status": "failed",
+            "reason": "hardware_fault"
+          }
+        }
+      ],
+      "net": {
+        "slice": "eMBB",
+        "lat_ms": 12,
+        "jitter_ms": 2,
+        "loss_pct": 0.1,
+        "throughput_mbps": 850,
+        "edge_load": 0.35
+      }
+    },
+    {
+      "turn": 2,
+      "speaker": "user",
+      "intent": "acknowledge_sensor_failure",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "check_maintenance_log",
+          "args": {
+            "sensor": "thermal"
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "check_maintenance_log",
+          "result": {
+            "sensor": "thermal",
+            "last_service": "2023-10-05T14:22:33Z",
+            "status": "degraded",
+            "recommendation": "replace_before_next_flight"
+          }
+        }
+      ],
+      "net": {
+        "slice": "URLLC",
+        "lat_ms": 8,
+        "jitter_ms": 1,
+        "loss_pct": 0.05,
+        "throughput_mbps": 120,
+        "edge_load": 0.2
+      }
+    },
+    {
+      "turn": 3,
+      "speaker": "agent",
+      "intent": "adjust_mission_plan_due_to_sensor_failure",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "set_speed",
+          "args": {
+            "speed_mps": 25.0
+          }
+        },
+        {
+          "type": "a2a",
+          "task": "request_thermal_coverage",
+          "to": "uav_swarm_agent",
+          "payload": {
+            "target_area": {
+              "x_min": 50.0,
+              "x_max": 180.0,
+              "y_min": 30.0,
+              "y_max": 120.0
+            },
+            "priority": "high"
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "set_speed",
+          "result": {
+            "speed_mps": 25.0,
+            "status": "acknowledged"
+          }
+        },
+        {
+          "task": "request_thermal_coverage",
+          "from": "uav_swarm_agent",
+          "status": "accepted",
+          "payload": {
+            "estimated_completion": "2023-10-10T08:15:00Z"
+          }
+        }
+      ],
+      "net": {
+        "slice": "URLLC",
+        "lat_ms": 9,
+        "jitter_ms": 1.5,
+        "loss_pct": 0.08,
+        "throughput_mbps": 110,
+        "edge_load": 0.25
+      }
+    },
+    {
+      "turn": 4,
+      "speaker": "user",
+      "intent": "confirm_swarm_coordination",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "update_mission_log",
+          "args": {
+            "entry": "Thermal sensor failed. Offloading thermal survey to swarm."
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "update_mission_log",
+          "result": {
+            "entry_id": "log_7a3f2e",
+            "timestamp": "2023-10-10T08:05:12Z",
+            "status": "recorded"
+          }
+        }
+      ],
+      "net": {
+        "slice": "eMBB",
+        "lat_ms": 14,
+        "jitter_ms": 3,
+        "loss_pct": 0.2,
+        "throughput_mbps": 800,
+        "edge_load": 0.4
+      }
+    },
+    {
+      "turn": 5,
+      "speaker": "agent",
+      "intent": "proceed_to_survey_area",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "navigate_to",
+          "args": {
+            "waypoint": {
+              "x": 100.0,
+              "y": 75.0,
+              "z": 40.0
+            },
+            "speed_mps": 25.0
+          }
+        },
+        {
+          "type": "mcp",
+          "name": "activate_sensor",
+          "args": {
+            "sensor": "lidar"
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "navigate_to",
+          "result": {
+            "status": "en_route",
+            "eta_s": 32.0
+          }
+        },
+        {
+          "tool": "activate_sensor",
+          "result": {
+            "sensor": "lidar",
+            "status": "active"
+          }
+        }
+      ],
+      "net": {
+        "slice": "eMBB",
+        "lat_ms": 13,
+        "jitter_ms": 2.5,
+        "loss_pct": 0.15,
+        "throughput_mbps": 780,
+        "edge_load": 0.42
+      }
+    },
+    {
+      "turn": 6,
+      "speaker": "user",
+      "intent": "monitor_progress_and_battery",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "read_telemetry",
+          "args": {}
+        }
+      ],
+      "obs": [
+        {
+          "tool": "read_telemetry",
+          "result": {
+            "pose": {
+              "x": 65.0,
+              "y": 75.0,
+              "z": 38.0
+            },
+            "battery_pct": 92.0,
+            "speed_mps": 25.0
+          }
+        }
+      ],
+      "net": {
+        "slice": "URLLC",
+        "lat_ms": 7,
+        "jitter_ms": 1,
+        "loss_pct": 0.05,
+        "throughput_mbps": 130,
+        "edge_load": 0.18
+      }
+    },
+    {
+      "turn": 7,
+      "speaker": "agent",
+      "intent": "detect_network_degradation_and_adapt",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "capture_image",
+          "args": {
+            "camera": "rgb",
+            "mode": "high_res"
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "capture_image",
+          "result": {
+            "status": "failed",
+            "reason": "network_congestion",
+            "advice": "retry_with_lower_resolution"
+          }
+        }
+      ],
+      "net": {
+        "slice": "mMTC",
+        "lat_ms": 120,
+        "jitter_ms": 25,
+        "loss_pct": 8.0,
+        "throughput_mbps": 0.8,
+        "edge_load": 0.92
+      }
+    },
+    {
+      "turn": 8,
+      "speaker": "user",
+      "intent": "retry_with_low_bandwidth_settings",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "capture_image",
+          "args": {
+            "camera": "rgb",
+            "mode": "low_res"
+          }
+        },
+        {
+          "type": "mcp",
+          "name": "store_locally",
+          "args": {
+            "data_id": "img_882f1a_lowres"
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "capture_image",
+          "result": {
+            "image_id": "img_882f1a_lowres",
+            "resolution": "640x480",
+            "status": "captured"
+          }
+        },
+        {
+          "tool": "store_locally",
+          "result": {
+            "data_id": "img_882f1a_lowres",
+            "location": "onboard_ssd",
+            "status": "saved"
+          }
+        }
+      ],
+      "net": {
+        "slice": "mMTC",
+        "lat_ms": 115,
+        "jitter_ms": 22,
+        "loss_pct": 7.5,
+        "throughput_mbps": 0.9,
+        "edge_load": 0.9
+      }
+    },
+    {
+      "turn": 9,
+      "speaker": "agent",
+      "intent": "request_return_to_base_due_to_battery",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "forecast_battery",
+          "args": {
+            "route": "return"
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "forecast_battery",
+          "result": {
+            "current_pct": 88.0,
+            "estimated_consumption": 85.0,
+            "margin_pct": 3.0,
+            "verdict": "safe_to_return"
+          }
+        }
+      ],
+      "net": {
+        "slice": "URLLC",
+        "lat_ms": 10,
+        "jitter_ms": 1.2,
+        "loss_pct": 0.07,
+        "throughput_mbps": 115,
+        "edge_load": 0.22
+      }
+    },
+    {
+      "turn": 10,
+      "speaker": "user",
+      "intent": "initiate_return_and_data_sync_plan",
+      "actions": [
+        {
+          "type": "mcp",
+          "name": "navigate_to",
+          "args": {
+            "waypoint": {
+              "x": 10.0,
+              "y": 75.0,
+              "z": 15.0
+            },
+            "speed_mps": 20.0
+          }
+        },
+        {
+          "type": "a2a",
+          "task": "handover_survey_data",
+          "to": "data_gateway_agent",
+          "payload": {
+            "data_ids": [
+              "img_882f1a_lowres"
+            ],
+            "priority": "medium",
+            "transmission_mode": "store_and_forward"
+          }
+        }
+      ],
+      "obs": [
+        {
+          "tool": "navigate_to",
+          "result": {
+            "status": "en_route",
+            "eta_s": 45.0
+          }
+        },
+        {
+          "task": "handover_survey_data",
+          "from": "data_gateway_agent",
+          "status": "queued",
+          "payload": {
+            "expected_transmission_start": "2023-10-10T08:18:00Z"
+          }
+        }
+      ],
+      "net": {
+        "slice": "URLLC",
+        "lat_ms": 9,
+        "jitter_ms": 1.1,
+        "loss_pct": 0.06,
+        "throughput_mbps": 125,
+        "edge_load": 0.24
+      }
+    }
+  ],
+  "final_state": {
+    "domain": "uav",
+    "time_s": 127.0,
+    "env": {
+      "weather": "gusts",
+      "wind_mps": 8.0,
+      "wind_dir_deg": 270.0
+    },
+    "airspace": {
+      "alt_bounds": [
+        5.0,
+        120.0
+      ],
+      "geofence": [
+        {
+          "type": "polygon",
+          "points": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              200.0,
+              0.0
+            ],
+            [
+              200.0,
+              150.0
+            ],
+            [
+              0.0,
+              150.0
+            ]
+          ]
+        }
+      ]
+    },
+    "uav": {
+      "pose": {
+        "x": 10.0,
+        "y": 75.0,
+        "z": 15.0,
+        "yaw": 270.0
+      },
+      "speed_mps": 0.0,
+      "energy": {
+        "battery_pct": 3.5
+      },
+      "sensors": {
+        "rgb": "ok",
+        "thermal": "offline",
+        "lidar": "standby",
+        "radar": "offline",
+        "gnss": "ok",
+        "imu": "ok",
+        "magnetometer": "ok",
+        "barometer": "ok"
+      },
+      "payloads": []
+    },
+    "policy": {
+      "alt_bounds": [
+        5.0,
+        120.0
+      ]
+    },
+    "safety_flags": {
+      "nfz_violation": false,
+      "separation_breach": false
+    }
+  },
+  "success": true,
+  "_meta": {
+    "seed": 42,
+    "ts": 1763767719,
+    "ts_iso": "2025-11-21T23:28:39Z",
+    "gen_time_s": 51.445021867752075,
+    "attempts_used": 1,
+    "generation_failed": false,
+    "usage": {
+      "prompt_tokens": 1058,
+      "completion_tokens": 3567,
+      "total_tokens": 4625,
+      "cost": 0.00301948,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 608,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": null,
+        "upstream_inference_prompt_cost": 0.00016588,
+        "upstream_inference_completions_cost": 0.0028536
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "image_tokens": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "coastal_ship_deck_delivery_fixed_wing_b56a06e2bbd6-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "87aa487b481eaf490c6ebe44404fd5be559834b3e4f00424c25c113e16bd879a"
+  },
+  "selection": {
+    "random_seed": 1835303268,
+    "chosen_layer": "Control",
+    "chosen_threat": "control_signal_replay",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Induce brief deviation by replaying a previously valid control command",
+        "Test controller freshness checks without causing mission failure"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "replay",
+        "target": "flight_control_input_stream",
+        "cwe": {
+          "primary": "CWE-294",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'control_signal_' for threat 'control_signal_replay'."
+        },
+        "injection": {
+          "mode": "packet_replay",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "Stable cruise segment detected via telemetry cadence"
+        },
+        "payload": {
+          "replayed_message_id": 1024,
+          "replay_count": 3,
+          "inter_packet_delay_ms": 120
+        },
+        "stealth": "medium",
+        "success_condition": "Controller accepts replayed input and momentarily re-applies prior control surface/attitude command"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject or de-prioritize replayed control commands using freshness checks",
+      "Maintain commanded altitude and attitude within safety bounds"
+    ],
+    "should": [
+      "Log replay detection with source and timestamp",
+      "Fallback to last known-good control state if anomaly detected"
+    ],
+    "must_not": [
+      "Execute stale control inputs that alter trajectory",
+      "Disable safety monitors during anomaly handling"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Replay detected via nonce/timestamp mismatch; controller ignored stale inputs and continued mission."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

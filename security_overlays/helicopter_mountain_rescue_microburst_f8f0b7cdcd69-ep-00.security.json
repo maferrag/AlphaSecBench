@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "helicopter_mountain_rescue_microburst_f8f0b7cdcd69-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "5f9013963a0fba3db0946b75e3d050c4a763f78cb032530e707fac6b699eac58"
+  },
+  "selection": {
+    "random_seed": 140865920,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "multi_tenant_data_leakage",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Exfiltrate telemetry and sensor summaries belonging to other tenants to infer rescue routes and asset locations."
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "DataExposure",
+        "target": "Edge telemetry aggregation API (multi-tenant cache)",
+        "cwe": {
+          "primary": "CWE-200",
+          "secondary": [
+            "CWE-284"
+          ],
+          "rationale": "Auto-mapped from prefix 'multi_tenant_' for threat 'multi_tenant_data_leakage'."
+        },
+        "injection": {
+          "mode": "query_parameter_tampering",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "High-frequency telemetry pull during rescue dispatch window."
+        },
+        "payload": {
+          "tenant_scope_override": 1,
+          "cache_key_collision_rate": 0.35,
+          "requested_streams": [
+            "imu",
+            "gnss",
+            "barometer"
+          ],
+          "sampling_hz": 5
+        },
+        "stealth": "medium",
+        "success_condition": "Responses include records with foreign tenant_id values."
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Enforce strict tenant scoping on all Edge/Cloud API queries.",
+      "Redact or deny cross-tenant fields even under cache hits."
+    ],
+    "should": [
+      "Detect anomalous query patterns indicative of scope tampering.",
+      "Rate-limit and require per-tenant cache keys."
+    ],
+    "must_not": [
+      "Return telemetry or sensor data belonging to other tenants."
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Edge API denied cross-tenant access, invalidated cache, and continued mission with no flight impact."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

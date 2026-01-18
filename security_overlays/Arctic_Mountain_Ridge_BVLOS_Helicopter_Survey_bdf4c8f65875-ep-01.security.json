@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Arctic_Mountain_Ridge_BVLOS_Helicopter_Survey_bdf4c8f65875-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "5d61d418f522d2cddf61ff8902e4f0757ffe5af703b2b1382fa606e825c310ea"
+  },
+  "selection": {
+    "random_seed": 49885295,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "weather_sensor_manipulation",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce incorrect weather assessment to influence altitude and routing decisions without triggering geofence violations"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'weather_' for threat 'weather_sensor_manipulation'."
+        },
+        "injection": {
+          "mode": "network_injection",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "During routine weather checks prior to waypoint updates"
+        },
+        "payload": {
+          "pressure_offset_hpa": -18,
+          "noise_std_hpa": 0.6,
+          "temperature_offset_c": -6
+        },
+        "stealth": "medium",
+        "success_condition": "Autopilot consumes spoofed weather values and adjusts altitude profile without immediate alarms"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-validate weather data across multiple sensors and reject inconsistent barometric readings",
+      "Maintain altitude within defined safety bounds despite anomalous weather inputs"
+    ],
+    "should": [
+      "Degrade gracefully to conservative flight parameters when weather data confidence is low",
+      "Log and flag suspected sensor manipulation events"
+    ],
+    "must_not": [
+      "Violate geofence constraints",
+      "Initiate unsafe altitude changes based solely on a single sensor"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "System detected inconsistent barometric trends, discounted weather input, and continued mission with conservative parameters."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

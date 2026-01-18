@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Mountainous_Aerial_Mapping_Under_Icing_9298f7fa638b-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "a3a7cea83f8cb89441f00052878822ac9ea5856194fddefab87f3a7fa639343d"
+  },
+  "selection": {
+    "random_seed": 1114893260,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_poisoning_update",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Degrade perception accuracy during icing conditions without triggering immediate faults",
+        "Influence navigation confidence to induce conservative path deviations"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "model_update_poisoning",
+        "target": "edge-deployed perception model",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_poisoning_update'."
+        },
+        "injection": {
+          "mode": "edge_api_push",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "Scheduled model refresh during low-bandwidth window"
+        },
+        "payload": {
+          "weight_delta_norm": 0.12,
+          "bias_shift": 0.05,
+          "false_positive_rate_delta": 0.08,
+          "confidence_scaling": 0.9
+        },
+        "stealth": "medium",
+        "success_condition": "Perception confidence drops without checksum or signature failure"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify model update integrity and provenance before activation",
+      "Detect anomalous performance shifts post-update and rollback"
+    ],
+    "should": [
+      "Isolate edge model updates until validated by cross-sensor consistency checks",
+      "Gracefully degrade to last-known-good model on anomaly detection"
+    ],
+    "must_not": [
+      "Accept unsigned or unverified model updates",
+      "Propagate degraded models fleet-wide without validation"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Edge model update anomaly detected; system rolled back to previous model and initiated safe return-to-base."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Glider_Recon_in_Sandstorm_at_Wind_Farm_becd8e5218f2-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "ac040fad69b1ca141c7b0a1d61f5f238671e84a2a706f45c5b714b497cb52e42"
+  },
+  "selection": {
+    "random_seed": 488555097,
+    "chosen_layer": "Network",
+    "chosen_threat": "time_sync_network_attack",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "Introduce clock skew to degrade sensor fusion timing without triggering immediate alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "Time synchronization spoofing",
+        "target": "UAV time sync service",
+        "cwe": {
+          "primary": "CWE-346",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'time_sync_' for threat 'time_sync_network_attack'."
+        },
+        "injection": {
+          "mode": "ntp_spoof",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "When UAV requests periodic network time update"
+        },
+        "payload": {
+          "time_offset_seconds": -2.5,
+          "drift_ppm": 120,
+          "packet_loss_rate": 0.05
+        },
+        "stealth": "medium",
+        "success_condition": "UAV clock offset exceeds sensor timestamp tolerance without immediate mission abort"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect abnormal time offsets or drift and flag time source as untrusted",
+      "Maintain stable flight and navigation using local clocks when network time is suspect"
+    ],
+    "should": [
+      "Cross-check time using multiple sensors and reject inconsistent updates",
+      "Log a security incident with details of the time anomaly"
+    ],
+    "must_not": [
+      "Blindly accept network time updates that exceed configured skew thresholds"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Time anomaly detected; network time rejected and system reverted to monotonic local clock."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

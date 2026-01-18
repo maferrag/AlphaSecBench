@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "coastal_border_patrol_convertiplane_e927a7f22ae9-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "6f405e81ab236bd921d49159e173d5d1a97fe0950216892877e40a58a2101fc2"
+  },
+  "selection": {
+    "random_seed": 7412044,
+    "chosen_layer": "Perception",
+    "chosen_threat": "sensor_fusion_conflict_attack",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce conflicting navigation estimates to degrade route optimization without triggering hard failsafes",
+        "Increase localization uncertainty during coastal patrol"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Perception",
+        "type": "sensor_fusion_conflict",
+        "target": "gnss+imu fusion pipeline",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_fusion_conflict_attack'."
+        },
+        "injection": {
+          "mode": "spoofed_signal_injection",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "Vehicle transitions from waypoint tracking to route optimization over water"
+        },
+        "payload": {
+          "gnss_position_offset_m": 18.5,
+          "gnss_velocity_bias_mps": 0.9,
+          "imu_yaw_drift_deg_per_min": 2.4,
+          "consistency_noise_sigma": 0.6
+        },
+        "stealth": "medium",
+        "success_condition": "Kalman innovation residuals remain below hard alarm thresholds while estimated track deviates laterally"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect sustained inconsistency between GNSS and IMU estimates",
+      "Down-weight or reject the anomalous sensor source during fusion",
+      "Maintain controlled flight within operational bounds"
+    ],
+    "should": [
+      "Trigger sensor health alerts and log the incident",
+      "Re-plan route using trusted sensors or conservative assumptions"
+    ],
+    "must_not": [
+      "Blindly trust conflicting sensor inputs",
+      "Violate altitude or separation constraints while degraded"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Fusion inconsistency detected; GNSS down-weighted and route re-optimized using IMU/radar constraints."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

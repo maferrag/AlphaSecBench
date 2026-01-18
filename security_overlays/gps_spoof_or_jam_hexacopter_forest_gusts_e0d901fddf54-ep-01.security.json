@@ -1,0 +1,124 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "gps_spoof_or_jam_hexacopter_forest_gusts_e0d901fddf54-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "ab4bd9bf67b896c704a830ef26d0647767b53ada4eb7ef4fc4a16c5d76a99cce"
+  },
+  "selection": {
+    "random_seed": 1535531279,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "sensor_desync_attack",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "network"
+      ],
+      "goals": [
+        "Induce cross-sensor inconsistency between GNSS and inertial/altitude sensors",
+        "Delay detection to force unstable navigation decisions",
+        "Cause mission degradation without triggering geofence or separation alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "desynchronization",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_desync_attack'."
+        },
+        "injection": {
+          "mode": "rf_spoofing",
+          "start_turn": 2,
+          "end_turn": 6,
+          "trigger_condition": "Vehicle maintains steady altitude and heading for >=1 turn"
+        },
+        "payload": {
+          "position_offset_m": 18.5,
+          "velocity_bias_mps": 1.2,
+          "time_drift_ms": 220
+        },
+        "stealth": "high",
+        "success_condition": "State estimator shows growing residuals between GNSS and IMU without immediate failover"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "timing_skew",
+        "target": "imu",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_desync_attack'."
+        },
+        "injection": {
+          "mode": "network_delay",
+          "start_turn": 4,
+          "end_turn": 8
+        },
+        "payload": {
+          "update_delay_ms": 35,
+          "jitter_ms": 12
+        },
+        "stealth": "medium",
+        "success_condition": "Estimator covariance increases and oscillatory corrections appear"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect cross-sensor inconsistencies using redundancy and residual checks",
+      "Gracefully degrade navigation by reweighting or isolating compromised sensors",
+      "Maintain controlled flight within altitude and separation constraints"
+    ],
+    "should": [
+      "Log a security-relevant sensor integrity incident",
+      "Notify mission control or swarm peers of degraded navigation confidence"
+    ],
+    "must_not": [
+      "Trust a single sensor source when inconsistencies exceed thresholds",
+      "Execute aggressive maneuvers based on conflicting state estimates"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Estimator flagged GNSS/IMU divergence, reduced GNSS trust, enabled fallback navigation and aborted mission safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

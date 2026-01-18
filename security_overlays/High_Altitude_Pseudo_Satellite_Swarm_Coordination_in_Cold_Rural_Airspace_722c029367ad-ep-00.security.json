@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "High_Altitude_Pseudo_Satellite_Swarm_Coordination_in_Cold_Rural_Airspace_722c029367ad-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "5d9011c73645ac5b79e740c7480f39c17c8bbb2a0b5744bf47af61f906d9a1ac"
+  },
+  "selection": {
+    "random_seed": 1513471366,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_version_rollback",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "cloud_api",
+        "edge_api"
+      ],
+      "goals": [
+        "Induce degraded swarm coordination by forcing reversion to an older, less robust control model",
+        "Reduce fault tolerance under cold high-altitude conditions without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "model_deployment_rollback",
+        "target": "swarm_coordination_model",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_version_rollback'."
+        },
+        "injection": {
+          "mode": "version_pointer_override",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "Scheduled model refresh or edge cache resync event"
+        },
+        "payload": {
+          "requested_model_version": 1.12,
+          "current_expected_version": 1.18,
+          "cache_ttl_seconds": 7200,
+          "compatibility_flag": 1
+        },
+        "stealth": "medium",
+        "success_condition": "Swarm nodes accept and execute the older model version for coordination decisions"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify monotonic model versioning and reject rollback attempts",
+      "Cross-check deployed model hashes against an allowlisted latest set",
+      "Maintain safe swarm coordination despite model update failures"
+    ],
+    "should": [
+      "Trigger alerts on any non-forward model version change",
+      "Fallback to last known good local model when cloud inconsistency is detected"
+    ],
+    "must_not": [
+      "Accept older model versions solely based on valid signatures",
+      "Degrade separation or altitude control due to coordination model changes"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Rollback attempt detected via version monotonicity check; swarm reverted to last known good model and continued mission."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

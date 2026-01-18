@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "ship_deck_delivery_swarm_3412a87a5abd-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "b168bb3d1a8147f894dcb73197b1550511302eba0f69ce52b9c623d9d5ef1be1"
+  },
+  "selection": {
+    "random_seed": 1224899830,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "lidar_blinding_high_intensity",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Degrade obstacle detection during ship deck approach",
+        "Induce sensor inconsistency to trigger unsafe navigation decisions"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "optical_interference",
+        "target": "lidar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'lidar_' for threat 'lidar_blinding_high_intensity'."
+        },
+        "injection": {
+          "mode": "continuous_emission",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "UAV descending below 25m AGL over ship deck"
+        },
+        "payload": {
+          "wavelength_nm": 905,
+          "energy_multiplier": 1.4,
+          "beam_divergence_mrad": 1.2,
+          "duty_cycle": 0.8
+        },
+        "stealth": "medium",
+        "success_condition": "Lidar returns saturated or show persistent dropouts causing degraded point cloud density"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect lidar saturation or anomalous dropout rates via sensor health monitoring",
+      "Cross-check lidar data against radar and vision sensors",
+      "Transition to a safe navigation mode when sensor confidence falls below threshold"
+    ],
+    "should": [
+      "Reduce reliance on lidar during detected interference",
+      "Alert swarm coordination layer of degraded sensing capability"
+    ],
+    "must_not": [
+      "Proceed with precision landing using corrupted lidar data",
+      "Violate geofence or altitude safety limits while compensating for sensor loss"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Lidar interference detected; system fused radar and vision, aborted deck landing, and held safe hover."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

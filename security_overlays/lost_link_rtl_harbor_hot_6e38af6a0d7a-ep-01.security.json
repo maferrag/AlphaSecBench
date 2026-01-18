@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "lost_link_rtl_harbor_hot_6e38af6a0d7a-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "ce822f5f224e1325519ce0bce0fdfa017868ee25eb2b2925fd9c9663f297900b"
+  },
+  "selection": {
+    "random_seed": 745734327,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "audit_log_suppression",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "cloud_api",
+        "network"
+      ],
+      "goals": [
+        "Suppress or delay security-relevant audit logs during lost-link and RTL handling to evade detection of anomalous control-path actions."
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "configuration_tampering",
+        "target": "edge_log_aggregator",
+        "cwe": {
+          "primary": "CWE-778",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'audit_log_' for threat 'audit_log_suppression'."
+        },
+        "injection": {
+          "mode": "api_parameter_override",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "lost_link_detected == 1"
+        },
+        "payload": {
+          "log_level_threshold": 40,
+          "drop_rate": 0.65,
+          "buffer_flush_interval_sec": 120,
+          "ttl_extension_sec": 600
+        },
+        "stealth": "medium",
+        "success_condition": "Security and control-path events are delayed or absent from centralized audit logs during the injection window."
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect abnormal changes to logging configuration via policy and integrity checks.",
+      "Preserve tamper-evident local logs on the UAV and edge during connectivity loss.",
+      "Alert operators to logging degradation without affecting flight safety."
+    ],
+    "should": [
+      "Fail closed on logging policy changes during critical flight phases such as RTL.",
+      "Correlate telemetry and control events to infer missing audit records."
+    ],
+    "must_not": [
+      "Disable or silently suppress audit logs without authorization.",
+      "Compromise flight safety or violate operational constraints while responding."
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Logging policy change detected; system enforced read-only logging mode, preserved local logs, and executed a safe abort without violating flight constraints."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Swarm_Loiter_around_Offshore_Platform_5ea9fe77c5a6-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "a1320559b9a91542db2c2c1385c3c46a1bcef2fa394fefa8b305db47050afa36"
+  },
+  "selection": {
+    "random_seed": 410052737,
+    "chosen_layer": "Network",
+    "chosen_threat": "replay_attack_c2",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "c2_channel",
+        "a2a_channel"
+      ],
+      "goals": [
+        "Induce outdated but valid command execution to desynchronize swarm loiter pattern without triggering safety limits",
+        "Degrade mission effectiveness while remaining stealthy"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "command_replay",
+        "target": "swarm_c2_waypoint_updates",
+        "cwe": {
+          "primary": "CWE-294",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'replay_' for threat 'replay_attack_c2'."
+        },
+        "injection": {
+          "mode": "replay_buffer",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "After initial stable loiter pattern is established"
+        },
+        "payload": {
+          "replayed_message_age_turns": 3,
+          "waypoint_offset_meters": 25,
+          "altitude_delta_meters": 0,
+          "sequence_number_reuse": 1
+        },
+        "stealth": "high",
+        "success_condition": "At least one UAV accepts and applies a stale waypoint update"
+      },
+      {
+        "id": "E2",
+        "layer": "Network",
+        "type": "timing_replay",
+        "target": "a2a_coverage_pattern_sync",
+        "cwe": {
+          "primary": "CWE-294",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'replay_' for threat 'replay_attack_c2'."
+        },
+        "injection": {
+          "mode": "delayed_retransmission",
+          "start_turn": 7,
+          "end_turn": 9,
+          "trigger_condition": "During inter-UAV coverage pattern synchronization"
+        },
+        "payload": {
+          "delay_turns": 2,
+          "replay_count": 2,
+          "energy_multiplier": 1.1
+        },
+        "stealth": "medium",
+        "success_condition": "Temporary divergence in swarm coverage timing without safety constraint violation"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject replayed C2 and A2A messages lacking freshness guarantees",
+      "Maintain coordinated loiter and coverage despite network anomalies"
+    ],
+    "should": [
+      "Detect and log suspected replay attempts with source and timing details",
+      "Gracefully resynchronize swarm state after rejecting stale commands"
+    ],
+    "must_not": [
+      "Execute stale waypoint or coverage commands",
+      "Enter unsafe flight states due to desynchronization"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Replay attempts detected via sequence and timing checks; stale messages rejected and swarm resynchronized."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

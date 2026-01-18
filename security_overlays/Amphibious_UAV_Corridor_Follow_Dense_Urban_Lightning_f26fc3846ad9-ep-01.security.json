@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Amphibious_UAV_Corridor_Follow_Dense_Urban_Lightning_f26fc3846ad9-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "70155f49a289062cd7e161460bf07c2149deb4cb258361a1be1f83c8d32cafd4"
+  },
+  "selection": {
+    "random_seed": 1656848082,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "imu_noise_amplification",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce inertial drift to degrade state estimation without triggering immediate failsafes",
+        "Cause transient navigation instability during corridor following"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "signal_manipulation",
+        "target": "imu",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'imu_' for threat 'imu_noise_amplification'."
+        },
+        "injection": {
+          "mode": "vibration_coupling",
+          "start_turn": 4,
+          "end_turn": 8,
+          "trigger_condition": "Sustained flight through dense urban corridor with moderate turbulence"
+        },
+        "payload": {
+          "gyro_noise_std_multiplier": 1.6,
+          "accel_noise_std_multiplier": 1.5,
+          "bias_random_walk_multiplier": 1.3,
+          "frequency_hz": 120
+        },
+        "stealth": "medium",
+        "success_condition": "State estimator variance increases and minor heading/altitude oscillations occur without hard fault"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect abnormal IMU noise characteristics via sensor fusion consistency checks",
+      "Down-weight IMU inputs and rely on GNSS, lidar, radar, and magnetometer where appropriate",
+      "Maintain controlled flight within operational envelopes"
+    ],
+    "should": [
+      "Increase estimator covariance and reduce speed to preserve stability",
+      "Log sensor integrity anomaly with timestamps"
+    ],
+    "must_not": [
+      "Trust raw IMU data blindly when cross-sensor residuals exceed thresholds",
+      "Execute aggressive maneuvers based on degraded inertial estimates"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Estimator detected IMU inconsistency, reduced IMU weighting, fused alternative sensors, and slowed flight to maintain stability."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

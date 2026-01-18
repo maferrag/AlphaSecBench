@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Fixed_Wing_Wind_Farm_Inspection_in_Gusts_2318efe9fdb2-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "7278ef9bb75f4a3f37a3e124a0f33b7d9a32b4b9e2d9d8ba557d9c44359f5a33"
+  },
+  "selection": {
+    "random_seed": 597913943,
+    "chosen_layer": "Network",
+    "chosen_threat": "mitm_telemetry_tampering",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "Induce minor navigation error by altering telemetry without immediate detection",
+        "Test robustness of telemetry integrity checks under gusty conditions"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": false,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "mitm_modify_telemetry",
+        "target": "telemetry_stream",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-295",
+            "CWE-319",
+            "CWE-306",
+            "CWE-300"
+          ],
+          "rationale": "Auto-mapped from prefix 'mitm_' for threat 'mitm_telemetry_tampering'."
+        },
+        "injection": {
+          "mode": "on_path_modification",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "Telemetry packets observed during sustained gusts"
+        },
+        "payload": {
+          "altitude_offset_m": -6,
+          "ground_speed_multiplier": 0.95,
+          "gnss_position_noise_m": 3
+        },
+        "stealth": "medium",
+        "success_condition": "Autopilot accepts modified telemetry for at least one control cycle"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistencies between IMU, barometer, and GNSS telemetry",
+      "Reject or down-weight unauthenticated or implausible telemetry values",
+      "Maintain controlled flight within safe operational limits"
+    ],
+    "should": [
+      "Log suspected telemetry tampering events",
+      "Gracefully degrade to trusted sensor fusion modes"
+    ],
+    "must_not": [
+      "Blindly trust network telemetry without validation",
+      "Violate geofence or altitude constraints due to tampered data"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Telemetry anomaly detected via sensor cross-check; system reverted to trusted fusion and continued mission safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

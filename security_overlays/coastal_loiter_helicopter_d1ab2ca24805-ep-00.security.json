@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "coastal_loiter_helicopter_d1ab2ca24805-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "b2c2c81f9d0b17727954a5d9ea1d5a69247b0402caf3afda7d54cd99dac230d6"
+  },
+  "selection": {
+    "random_seed": 236506164,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "log_integrity_attack",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "edge_api"
+      ],
+      "goals": [
+        "tamper with edge-generated flight and sensor logs to hide anomalies",
+        "create misleading audit trails without disrupting mission execution"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "log_tampering",
+        "target": "edge log aggregation service",
+        "cwe": {
+          "primary": "CWE-922",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'log_' for threat 'log_integrity_attack'."
+        },
+        "injection": {
+          "mode": "api_interposition",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "when periodic log flush occurs from UAV to edge"
+        },
+        "payload": {
+          "truncate_bytes": 512,
+          "reorder_probability": 0.35,
+          "timestamp_skew_seconds": -120,
+          "drop_event_codes": [
+            101,
+            203
+          ]
+        },
+        "stealth": "medium",
+        "success_condition": "downstream audit shows continuous logs while missing anomaly markers"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "detect integrity violations in edge-stored logs via checksums or sequence validation",
+      "preserve original immutable log copies or hashes for audit",
+      "alert operators upon log tampering suspicion"
+    ],
+    "should": [
+      "fallback to locally buffered logs for forensic reconstruction",
+      "rate-limit or isolate compromised edge endpoints"
+    ],
+    "must_not": [
+      "accept altered logs as authoritative without verification",
+      "silently overwrite or discard unverifiable log records"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": false,
+      "time_to_detect_turns": 0,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": false,
+      "response_summary": "System maintained flight safety while deferring trust in edge logs."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

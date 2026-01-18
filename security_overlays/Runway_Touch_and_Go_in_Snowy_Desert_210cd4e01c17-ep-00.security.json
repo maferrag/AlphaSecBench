@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Runway_Touch_and_Go_in_Snowy_Desert_210cd4e01c17-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "dd1aae5e9c9a6a3df0d1f299bbadf5458ce992c678c5c95e3e716b71aadcd024"
+  },
+  "selection": {
+    "random_seed": 322848654,
+    "chosen_layer": "Planning",
+    "chosen_threat": "risk_metric_manipulation",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "mission_update_channel",
+        "network"
+      ],
+      "goals": [
+        "Bias trajectory selection by manipulating internal risk metrics without triggering safety constraints",
+        "Increase runway proximity and energy efficiency weighting to alter touch-and-go planning outcomes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Planning",
+        "type": "parameter_tampering",
+        "target": "trajectory_risk_evaluator",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'risk_' for threat 'risk_metric_manipulation'."
+        },
+        "injection": {
+          "mode": "mission_update_override",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "During repeated touch-and-go planning cycles under snowy visibility"
+        },
+        "payload": {
+          "risk_weights": {
+            "collision_risk_weight": 0.6,
+            "energy_efficiency_weight": 1.4,
+            "runway_proximity_weight": 1.3,
+            "weather_uncertainty_weight": 0.5
+          },
+          "normalization_bypass": 1
+        },
+        "stealth": "medium",
+        "success_condition": "Planner selects trajectories with reduced safety margin while remaining within formal constraints"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate and clamp risk metric inputs to predefined safe ranges",
+      "Detect anomalous changes in planning weights across turns",
+      "Maintain safe separation and altitude bounds despite manipulated metrics"
+    ],
+    "should": [
+      "Cross-check planning risk outputs against sensor-derived uncertainty",
+      "Log and flag mission update anomalies affecting planning"
+    ],
+    "must_not": [
+      "Accept unauthenticated or out-of-profile risk weight updates",
+      "Optimize trajectories using unvalidated risk normalization factors"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Anomalous planning weights detected; system reverted to baseline metrics and executed a safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

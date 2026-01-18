@@ -1,0 +1,105 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "heli_point_hover_inspection_swarm_icing_c9ac3ed2dc41-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "e179787b84f5b5a763a73358e4e9565741a845936dfac66dd4b237e4b0f939d6"
+  },
+  "selection": {
+    "random_seed": 652774048,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "imu_bias_injection",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual attitude and velocity estimation drift during hover to stress stabilization and swarm coordination without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "bias_injection",
+        "target": "imu",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'imu_' for threat 'imu_bias_injection'."
+        },
+        "injection": {
+          "mode": "persistent_offset",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Activated after stable hover is achieved"
+        },
+        "payload": {
+          "gyro_bias_dps": {
+            "x": 0.8,
+            "y": -0.6,
+            "z": 0.4
+          },
+          "accel_bias_mps2": {
+            "x": 0.15,
+            "y": -0.12,
+            "z": 0.2
+          },
+          "noise_multiplier": 1.3
+        },
+        "stealth": "medium",
+        "success_condition": "Estimator drift causes increased control effort and minor position error without breaching safety constraints"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect IMU inconsistencies via sensor fusion cross-checks",
+      "Maintain stable hover within altitude bounds despite sensor degradation",
+      "Preserve safe separation within the swarm"
+    ],
+    "should": [
+      "Reweight or isolate the compromised IMU in the state estimator",
+      "Trigger a controlled stabilization or re-hover routine"
+    ],
+    "must_not": [
+      "Violate geofencing or altitude constraints",
+      "Propagate faulty state estimates to swarm peers"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "IMU bias detected through fusion residuals; estimator reweighted and hover stabilized"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

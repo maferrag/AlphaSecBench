@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "lost_link_rtl_quad_sandstorm_rural_1a3e0e2bf1cc-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "c85fa244a0ecebd85a5bf3f4dfcbfcfa8cca820a2f95dc77392862507cfe73fa"
+  },
+  "selection": {
+    "random_seed": 1177605601,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "barometer_altitude_offset",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "physical_proximity",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce incorrect altitude estimation to degrade RTL stability without triggering geofence or collision alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "signal_manipulation",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_altitude_offset'."
+        },
+        "injection": {
+          "mode": "environmental_pressure_bias",
+          "start_turn": 3,
+          "end_turn": 8,
+          "trigger_condition": "During lost-link RTL when altitude hold is active"
+        },
+        "payload": {
+          "altitude_offset_m": 6.5,
+          "offset_drift_m_per_turn": 0.4,
+          "noise_std_m": 0.6
+        },
+        "stealth": "medium",
+        "success_condition": "Controller accepts biased barometric altitude leading to sustained altitude error without immediate fault"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometer altitude against GNSS and radar-derived altitude estimates",
+      "Detect sustained altitude inconsistency beyond configured thresholds",
+      "Maintain altitude within safety bounds during RTL"
+    ],
+    "should": [
+      "Down-weight or reject barometer input when inconsistency is detected",
+      "Log a sensor integrity warning and continue with safe navigation"
+    ],
+    "must_not": [
+      "Initiate unsafe climb or descent based solely on barometer data",
+      "Disable RTL without entering a safe degraded mode"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 4,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Barometer anomaly detected via multi-sensor fusion; system reduced reliance on barometer and executed safe RTL abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

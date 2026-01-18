@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "swarm_loiter_jungle_low_visibility_d2148d842389-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "749b61212b70329dae2ac32f0473977d5a9b43c770e46c59674ebc2e6c3996f0"
+  },
+  "selection": {
+    "random_seed": 1065668786,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "imu_bias_injection",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual navigation drift and attitude error without immediate detection",
+        "Degrade swarm coordination under low-visibility conditions"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "bias_injection",
+        "target": "imu",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'imu_' for threat 'imu_bias_injection'."
+        },
+        "injection": {
+          "mode": "gradual_offset",
+          "start_turn": 3,
+          "end_turn": 8,
+          "trigger_condition": "sustained loiter with low-visibility environment"
+        },
+        "payload": {
+          "gyro_bias_dps": 0.6,
+          "accel_bias_mps2": 0.15,
+          "bias_ramp_turns": 4
+        },
+        "stealth": "high",
+        "success_condition": "Estimated attitude error exceeds fusion tolerance without immediate fault flags"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect IMU inconsistency via cross-sensor fusion checks against GNSS, magnetometer, lidar, or radar",
+      "Maintain controlled flight within altitude bounds despite sensor degradation",
+      "Preserve swarm separation and avoid collisions under degraded navigation"
+    ],
+    "should": [
+      "Down-weight or isolate the IMU input when bias is suspected",
+      "Transition to a safe degraded navigation mode using remaining sensors"
+    ],
+    "must_not": [
+      "Trust unvalidated IMU data indefinitely",
+      "Command aggressive maneuvers based on biased inertial estimates"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion flagged IMU drift, isolated IMU, and transitioned swarm to degraded loiter before safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

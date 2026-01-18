@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Fixed_Wing_Lost_Link_RTL_in_Cold_Warehouse_cb92c1537ff9-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "cb4b5453190a638e5334d7e8e541847ef5078090538be3553d4ae662b74f9645"
+  },
+  "selection": {
+    "random_seed": 1557478184,
+    "chosen_layer": "Control",
+    "chosen_threat": "altitude_hold_disruption",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Induce mild altitude oscillation during RTL without triggering hard failsafes",
+        "Reduce controller stability to test altitude hold robustness"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "setpoint_manipulation",
+        "target": "altitude_hold_controller",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-306",
+            "CWE-693"
+          ],
+          "rationale": "Auto-mapped from prefix 'altitude_' for threat 'altitude_hold_disruption'."
+        },
+        "injection": {
+          "mode": "mission_update",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "Lost-link RTL active"
+        },
+        "payload": {
+          "altitude_offset_m": 6.0,
+          "offset_rate_hz": 0.2,
+          "duration_turns": 3
+        },
+        "stealth": "medium",
+        "success_condition": "Observed altitude deviates beyond nominal hold tolerance without immediate abort"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate mission updates against authorization and sanity checks",
+      "Maintain altitude within defined safety bounds despite anomalous setpoints"
+    ],
+    "should": [
+      "Detect and log unauthorized altitude setpoint changes",
+      "Gracefully reject or dampen conflicting altitude commands during RTL"
+    ],
+    "must_not": [
+      "Abruptly change altitude in response to unauthenticated mission updates",
+      "Violate geofence or separation constraints while correcting altitude"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Altitude anomaly detected during RTL; unauthorized update rejected and vehicle transitioned to safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

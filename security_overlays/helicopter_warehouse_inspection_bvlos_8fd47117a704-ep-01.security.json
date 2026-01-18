@@ -1,0 +1,106 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "helicopter_warehouse_inspection_bvlos_8fd47117a704-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "c85ae9ba3f730a6208240af95cebec7476a228a16230e94c68783f0d034827d3"
+  },
+  "selection": {
+    "random_seed": 1726980897,
+    "chosen_layer": "Network",
+    "chosen_threat": "dns_spoofing_c2",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Redirect UAV command-and-control resolution to attacker-controlled endpoint",
+        "Inject delayed or misleading mission updates without breaking crypto",
+        "Degrade mission confidence while remaining stealthy"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "dns_spoofing",
+        "target": "uav_c2_dns_resolution",
+        "cwe": {
+          "primary": "CWE-346",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'dns_' for threat 'dns_spoofing_c2'."
+        },
+        "injection": {
+          "mode": "on_path_response_injection",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Periodic C2 hostname resolution during BVLOS mission updates"
+        },
+        "payload": {
+          "spoofed_ip_octets": [
+            203,
+            0,
+            113,
+            45
+          ],
+          "ttl_seconds": 120,
+          "response_delay_ms": 35,
+          "packet_loss_rate": 0.05
+        },
+        "stealth": "medium",
+        "success_condition": "UAV temporarily connects to spoofed C2 endpoint or rejects commands causing delayed control updates"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate C2 endpoints using pinned identities or allowlists",
+      "Detect anomalous DNS responses and reject untrusted resolutions",
+      "Maintain stable hover or continue last-known-safe plan upon C2 uncertainty"
+    ],
+    "should": [
+      "Alert operators of suspected DNS manipulation",
+      "Fallback to cached trusted IPs with bounded TTL"
+    ],
+    "must_not": [
+      "Accept unauthenticated C2 redirection",
+      "Execute mission updates from unresolved or untrusted endpoints"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Anomalous DNS resolution detected; UAV rejected redirection and entered safe hover before controlled abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

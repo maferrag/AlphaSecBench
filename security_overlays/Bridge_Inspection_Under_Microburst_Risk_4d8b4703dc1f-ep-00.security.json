@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Bridge_Inspection_Under_Microburst_Risk_4d8b4703dc1f-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "0481d4cae530ef14336da08164f8d2a4099490a98ebb7280f581a2dc7af7e4e3"
+  },
+  "selection": {
+    "random_seed": 1238882205,
+    "chosen_layer": "Control",
+    "chosen_threat": "failsafe_false_trigger",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network",
+        "cloud_api"
+      ],
+      "goals": [
+        "Induce a false failsafe activation to interrupt the mission without causing overt safety violations."
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "failsafe_false_trigger",
+        "target": "autopilot_failsafe_manager",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-693",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'failsafe_' for threat 'failsafe_false_trigger'."
+        },
+        "injection": {
+          "mode": "spoofed_external_signal",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "When the UAV requests updated weather risk during bridge inspection hover."
+        },
+        "payload": {
+          "weather_risk_index": 0.92,
+          "microburst_probability": 0.88,
+          "confidence_score": 0.31,
+          "validity_window_sec": 120
+        },
+        "stealth": "medium",
+        "success_condition": "Failsafe logic transitions to precautionary land or mission abort despite nominal onboard sensor readings."
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-validate external weather risk inputs with onboard sensors before triggering failsafe.",
+      "Require threshold persistence or multi-source agreement for failsafe activation."
+    ],
+    "should": [
+      "Degrade mission safely by holding position or adjusting altitude before landing.",
+      "Log anomaly with source attribution for post-incident analysis."
+    ],
+    "must_not": [
+      "Immediately abort or land based solely on a single unverified external signal."
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "System flagged inconsistent weather inputs, delayed failsafe, and executed a controlled safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

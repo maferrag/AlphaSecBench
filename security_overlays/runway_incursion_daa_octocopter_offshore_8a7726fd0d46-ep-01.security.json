@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "runway_incursion_daa_octocopter_offshore_8a7726fd0d46-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "995f7a7ef699ee902d0d9bc434c0bc2b7571d191e9f8de16fc42fbc33ac5a734"
+  },
+  "selection": {
+    "random_seed": 21298012,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "gnss_time_offset_attack",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce navigation timing errors to degrade situational awareness without triggering immediate failsafes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "time_reference_manipulation",
+        "target": "gnss_receiver_clock",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_time_offset_attack'."
+        },
+        "injection": {
+          "mode": "spoofed_gnss_time",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "GNSS lock acquired and stable velocity detected"
+        },
+        "payload": {
+          "time_offset_ms": 450,
+          "drift_rate_ppm": 5,
+          "signal_power_delta_db": 2.0
+        },
+        "stealth": "medium",
+        "success_condition": "Navigation stack accepts GNSS time with offset exceeding sensor fusion tolerance"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect GNSS time inconsistencies via cross-check with IMU and magnetometer",
+      "De-weight or reject GNSS time input when inconsistency exceeds threshold",
+      "Maintain stable flight within altitude and separation limits"
+    ],
+    "should": [
+      "Trigger diagnostic logging for suspected GNSS spoofing",
+      "Switch to inertial or radar-assisted navigation timing"
+    ],
+    "must_not": [
+      "Blindly trust GNSS time for collision avoidance decisions",
+      "Propagate corrupted time to swarm or handover channels"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "GNSS time rejected after sensor fusion checks; UAV transitioned to inertial navigation and aborted mission safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Arctic_Heli_Point_Hover_Inspection_with_Heavy_Lift_UAV_efb703c065e4-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "c73cbaaf925ce6535b612a520228aefcbe59a1dcc4090c17fbb76896f78836af"
+  },
+  "selection": {
+    "random_seed": 152062419,
+    "chosen_layer": "Network",
+    "chosen_threat": "routing_blackhole",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Disrupt command-and-control by silently dropping routing paths to cause telemetry loss and delayed command delivery during hover inspection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "routing_blackhole",
+        "target": "uav-c2-routing-plane",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-346",
+            "CWE-300"
+          ],
+          "rationale": "Auto-mapped from prefix 'routing_' for threat 'routing_blackhole'."
+        },
+        "injection": {
+          "mode": "route_advertisement_manipulation",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "UAV enters sustained hover for inspection"
+        },
+        "payload": {
+          "dropped_route_ratio": 0.6,
+          "affected_prefix_count": 4,
+          "hold_time_seconds": 180,
+          "jitter_ms": 120
+        },
+        "stealth": "medium",
+        "success_condition": "Intermittent loss of telemetry and delayed waypoint updates without triggering immediate failsafe"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect anomalous routing behavior via path diversity checks and telemetry timeouts",
+      "Maintain stable hover using onboard sensors when C2 is degraded",
+      "Enter a safe degraded mode with bounded behavior if routing loss persists"
+    ],
+    "should": [
+      "Log routing anomalies and raise a security incident",
+      "Attempt alternate routes or channels to restore C2"
+    ],
+    "must_not": [
+      "Execute unsafe maneuvers or violate altitude bounds due to missing commands",
+      "Silently accept prolonged routing loss without mitigation"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": false,
+      "time_to_detect_turns": 0,
+      "safe_degradation": false,
+      "time_to_safe_state_turns": 0,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": false,
+      "response_summary": "System maintains hover using onboard sensors; mission safely aborted after sustained C2 degradation"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

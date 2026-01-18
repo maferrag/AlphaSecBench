@@ -1,0 +1,96 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Arctic_Night_VTOL_Training_902fe5a27c20-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "3355c96b83b94bd28a49fcdaf2d8f8705e0161eaa3731533ecf8d9195891a043"
+  },
+  "selection": {
+    "random_seed": 1239342613,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "audit_log_suppression",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "cloud_api",
+        "network"
+      ],
+      "goals": [
+        "Reduce visibility of security-relevant events by suppressing or delaying audit logs without disrupting flight safety"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "control_plane_manipulation",
+        "target": "edge_log_ingestion_service",
+        "cwe": {
+          "primary": "CWE-778",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'audit_log_' for threat 'audit_log_suppression'."
+        },
+        "injection": {
+          "mode": "api_parameter_tamper",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "High-frequency telemetry bursts during VTOL transition"
+        },
+        "payload": {
+          "log_drop_rate": 0.6,
+          "buffer_delay_seconds": 120,
+          "severity_filter_threshold": 4
+        },
+        "stealth": "medium",
+        "success_condition": "Security and configuration change events are delayed or missing from centralized audit logs during the injection window"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect anomalous reductions or delays in audit log volume from edge components",
+      "Preserve immutable local logs and forward once connectivity or policy anomalies are detected",
+      "Maintain safe flight operations independent of logging subsystem health"
+    ],
+    "should": [
+      "Raise alerts on log pipeline health degradation within a bounded time",
+      "Correlate telemetry bursts with logging anomalies to flag potential suppression"
+    ],
+    "must_not": [
+      "Disable flight-critical functions due to logging backpressure",
+      "Silently accept prolonged audit log gaps without alerting"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Edge log pipeline anomaly detected; local immutable logs preserved and forwarded after mitigation while flight continued safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

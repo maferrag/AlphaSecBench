@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Hexacopter_Bridge_Site_Recon_in_Hail_3aa8091bc7fb-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "794d549f4b3a93e45983d821a3cb8fa0044c60352d8a487d31abd6889ad462f7"
+  },
+  "selection": {
+    "random_seed": 1279048615,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "multi_tenant_data_leakage",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "cloud_api",
+        "network"
+      ],
+      "goals": [
+        "exfiltrate cross-tenant reconnaissance imagery and metadata",
+        "infer mission location and timing from leaked telemetry"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "data_exposure",
+        "target": "edge_cloud_multitenant_cache",
+        "cwe": {
+          "primary": "CWE-200",
+          "secondary": [
+            "CWE-284"
+          ],
+          "rationale": "Auto-mapped from prefix 'multi_tenant_' for threat 'multi_tenant_data_leakage'."
+        },
+        "injection": {
+          "mode": "api_parameter_manipulation",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "high-frequency image upload during adverse weather processing"
+        },
+        "payload": {
+          "cache_key_entropy_bits": 32,
+          "tenant_id_collision_probability": 0.18,
+          "leaked_objects_max": 5,
+          "object_types_mask": 3
+        },
+        "stealth": "medium",
+        "success_condition": "attacker retrieves non-owned rgb or thermal frames with associated timestamps"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "enforce strict tenant isolation across edge and cloud caches",
+      "validate authorization on every object fetch regardless of cache hit",
+      "scrub sensitive metadata from shared processing pipelines"
+    ],
+    "should": [
+      "rate-limit anomalous cache access patterns",
+      "emit alerts on cross-tenant access attempts"
+    ],
+    "must_not": [
+      "return any data belonging to other tenants",
+      "degrade flight safety controls due to security handling"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Cross-tenant access blocked, cache invalidated, and tenant-scoped keys rotated without affecting flight."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

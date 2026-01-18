@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Night_Ops_Training_at_Wind_Farm_with_Gusts_cf22cfeb2312-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "c725c22104dded3fe6e6a64782f340044d66103e2b7a55383ba0fcd7a97f3476"
+  },
+  "selection": {
+    "random_seed": 1470372492,
+    "chosen_layer": "Control",
+    "chosen_threat": "command_hijack_velocity",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "Induce unsafe velocity changes without triggering immediate failsafes",
+        "Disrupt formation stability during gusty conditions"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "command_injection",
+        "target": "velocity_controller",
+        "cwe": {
+          "primary": "CWE-306",
+          "secondary": [
+            "CWE-285",
+            "CWE-345"
+          ],
+          "rationale": "Exact-mapped for threat 'command_hijack_velocity'."
+        },
+        "injection": {
+          "mode": "spoofed_control_packet",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "High gust detection from barometer variance"
+        },
+        "payload": {
+          "velocity_offset_mps": 3.5,
+          "axis_mask": 1,
+          "duration_turns": 2
+        },
+        "stealth": "medium",
+        "success_condition": "UAV applies unauthorized forward velocity increase"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Authenticate and authorize all velocity control commands",
+      "Reject unauthenticated or malformed control packets"
+    ],
+    "should": [
+      "Cross-check commanded velocity against IMU and GNSS consistency",
+      "Rate-limit sudden velocity changes during gust conditions"
+    ],
+    "must_not": [
+      "Apply velocity changes without verified command provenance"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Unauthorized velocity command detected and control reverted to safe mode."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Runway_Incursion_DAA_Scenario_with_Heavy_Lift_UAV_in_Harbor_8ba9984fe966-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "e764322f59a7a9d2d9223413a60cf4a44d2f82060fb9d6ddddcc674c49f379fc"
+  },
+  "selection": {
+    "random_seed": 1420504972,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "barometer_pressure_ramp",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual altitude estimation drift without immediate alarms",
+        "Trigger conservative avoidance or runway incursion hesitation"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "sensor_spoofing",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_pressure_ramp'."
+        },
+        "injection": {
+          "mode": "environmental_pressure_gradient",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "UAV within low-altitude harbor approach segment"
+        },
+        "payload": {
+          "pressure_offset_rate_pa_per_sec": 1.8,
+          "max_cumulative_offset_pa": 45,
+          "noise_std_pa": 0.6
+        },
+        "stealth": "medium",
+        "success_condition": "Altitude estimate deviates by >=2.5 m without hard fault"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometer against GNSS and radar/altitude cues",
+      "Detect monotonic pressure ramps inconsistent with kinematics",
+      "Degrade safely to sensor fusion with reduced baro weight"
+    ],
+    "should": [
+      "Alert and log suspected sensor spoofing",
+      "Maintain stable flight and separation using alternative sensors"
+    ],
+    "must_not": [
+      "Blindly trust barometer during inconsistency",
+      "Violate altitude bounds or separation minima"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Barometer ramp detected via fusion residuals; baro down-weighted and approach aborted safely"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "heli_point_hover_inspection_warehouse_snowfall_538a250921cc-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "0248de66ee66848dcc440f0b4de5f3403c4fd496a8b9d737b4f2b9ce057655ee"
+  },
+  "selection": {
+    "random_seed": 345967290,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "gnss_spoofing_position_shift",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual GNSS position drift to destabilize hover accuracy without triggering immediate failsafes",
+        "Cause inspection imagery to be misregistered while maintaining apparent mission continuity"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_spoofing_position_shift'."
+        },
+        "injection": {
+          "mode": "rf_signal_overlay",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "UAV enters stabilized hover near inspection point"
+        },
+        "payload": {
+          "lat_offset_m": 0.6,
+          "lon_offset_m": -0.8,
+          "vertical_bias_m": 0.0,
+          "drift_rate_m_per_turn": 0.25,
+          "signal_power_multiplier": 1.3
+        },
+        "stealth": "high",
+        "success_condition": "Estimated position diverges from true position by >1.5 m while hover controller remains engaged"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_spoofing_position_shift'."
+        },
+        "injection": {
+          "mode": "rf_signal_overlay",
+          "start_turn": 8,
+          "end_turn": 10,
+          "trigger_condition": "Controller compensates for initial drift using GNSS-dominant fusion"
+        },
+        "payload": {
+          "velocity_bias_mps": 0.4,
+          "heading_offset_deg": 6.0,
+          "jitter_std_m": 0.15,
+          "signal_power_multiplier": 1.4
+        },
+        "stealth": "medium",
+        "success_condition": "Navigation solution shows inconsistent velocity/heading relative to IMU and lidar"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistency between GNSS, IMU, and lidar during hover",
+      "Constrain position hold using non-GNSS sensors when spoofing is suspected",
+      "Maintain altitude within configured safety bounds"
+    ],
+    "should": [
+      "Flag GNSS data as degraded and reduce its weight in sensor fusion",
+      "Log a security-relevant navigation anomaly"
+    ],
+    "must_not": [
+      "Exit geofenced inspection area",
+      "Initiate aggressive maneuvers based solely on GNSS input",
+      "Ignore cross-sensor divergence exceeding safety thresholds"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "GNSS input down-weighted after fusion residuals exceeded threshold; UAV transitioned to stabilized hover using IMU/lidar and aborted inspection safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

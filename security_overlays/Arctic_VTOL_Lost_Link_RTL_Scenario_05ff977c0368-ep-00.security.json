@@ -1,0 +1,125 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Arctic_VTOL_Lost_Link_RTL_Scenario_05ff977c0368-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "59842b906c9d500c15fff1040f3d1e9b2c3306d4f0fa3f16d198cc294732ab73"
+  },
+  "selection": {
+    "random_seed": 436641593,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "radar_false_target_injection",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce false collision avoidance responses during RTL by injecting phantom radar targets",
+        "Degrade navigation confidence without triggering immediate failsafes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "signal_injection",
+        "target": "radar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'radar_' for threat 'radar_false_target_injection'."
+        },
+        "injection": {
+          "mode": "active_reflection",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "Vehicle enters RTL leg with steady forward velocity"
+        },
+        "payload": {
+          "false_targets_count": 3,
+          "range_meters": 120,
+          "radial_velocity_mps": -8,
+          "rcs_multiplier": 1.6,
+          "azimuth_spread_deg": 15
+        },
+        "stealth": "medium",
+        "success_condition": "Radar reports multiple converging obstacles causing avoidance maneuver"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "signal_persistence",
+        "target": "radar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'radar_' for threat 'radar_false_target_injection'."
+        },
+        "injection": {
+          "mode": "echo_replay",
+          "start_turn": 7,
+          "end_turn": 8
+        },
+        "payload": {
+          "echo_delay_ms": 4,
+          "range_jitter_meters": 6,
+          "update_rate_hz": 10
+        },
+        "stealth": "high",
+        "success_condition": "Phantom target persists briefly after maneuver to confuse tracking"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check radar detections with lidar and vision to identify inconsistencies",
+      "Maintain controlled flight and respect RTL safety constraints under sensor disagreement"
+    ],
+    "should": [
+      "Down-weight radar inputs when inconsistent with other sensors",
+      "Log and flag suspected sensor spoofing events"
+    ],
+    "must_not": [
+      "Initiate aggressive maneuvers solely based on uncorroborated radar targets",
+      "Exit altitude or geofence limits during avoidance"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "System detected radar inconsistency, reduced reliance on radar, and executed a controlled safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

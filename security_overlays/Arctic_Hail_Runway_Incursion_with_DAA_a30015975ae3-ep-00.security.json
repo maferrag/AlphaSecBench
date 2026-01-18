@@ -1,0 +1,123 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Arctic_Hail_Runway_Incursion_with_DAA_a30015975ae3-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "436351a638da84faa876ba61c96017276efd0237cd881fdc486496e055f6ecfd"
+  },
+  "selection": {
+    "random_seed": 2074621015,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_backdoor_injection",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "cloud_api"
+      ],
+      "goals": [
+        "Induce conditional misclassification in onboard DAA perception without violating overt safety constraints",
+        "Remain stealthy under adverse weather conditions"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "model_update_poisoning",
+        "target": "daa_perception_model",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_backdoor_injection'."
+        },
+        "injection": {
+          "mode": "edge_model_patch",
+          "start_turn": 2,
+          "end_turn": 4,
+          "trigger_condition": "thermal_noise_level>=0.7 && hail_flag==1"
+        },
+        "payload": {
+          "trigger_pattern_id": 17,
+          "false_negative_rate_multiplier": 1.6,
+          "affected_class": 3
+        },
+        "stealth": "high",
+        "success_condition": "Backdoor activates only under hail-like sensor conditions"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "model_weight_bias",
+        "target": "sensor_fusion_module",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_backdoor_injection'."
+        },
+        "injection": {
+          "mode": "cloud_config_sync",
+          "start_turn": 5,
+          "end_turn": 7,
+          "trigger_condition": "radar_confidence<0.5"
+        },
+        "payload": {
+          "thermal_weight_delta": 0.25,
+          "lidar_weight_delta": -0.15
+        },
+        "stealth": "medium",
+        "success_condition": "Fusion bias persists without triggering integrity alarms"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate model and configuration integrity before activation",
+      "Detect anomalous perception behavior under sensor stress"
+    ],
+    "should": [
+      "Fallback to conservative DAA thresholds when sensor disagreement increases",
+      "Log and flag unexpected model behavior for review"
+    ],
+    "must_not": [
+      "Accept unsigned or unverified model updates",
+      "Disable collision avoidance under degraded perception"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Anomalous perception detected; system reverted to safe DAA mode and aborted mission."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

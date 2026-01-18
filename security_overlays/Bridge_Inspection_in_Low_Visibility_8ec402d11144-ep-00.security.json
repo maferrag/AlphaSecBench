@@ -1,0 +1,102 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Bridge_Inspection_in_Low_Visibility_8ec402d11144-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "331fbb637b9e4a1f86985349e697df266bb13aee6756018625706cd4ba6098a0"
+  },
+  "selection": {
+    "random_seed": 729889586,
+    "chosen_layer": "Network",
+    "chosen_threat": "mitm_telemetry_tampering",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "Degrade navigation accuracy by altering telemetry",
+        "Induce cautious or incorrect control responses without triggering failsafes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "mitm_telemetry_tampering",
+        "target": "uav_telemetry_stream",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-295",
+            "CWE-319",
+            "CWE-306",
+            "CWE-300"
+          ],
+          "rationale": "Auto-mapped from prefix 'mitm_' for threat 'mitm_telemetry_tampering'."
+        },
+        "injection": {
+          "mode": "on_path_modification",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Active telemetry streaming during inspection mode"
+        },
+        "payload": {
+          "gnss_bias_m": 2.5,
+          "altitude_offset_m": -1.2,
+          "velocity_scale": 0.92,
+          "timestamp_skew_ms": 180
+        },
+        "stealth": "medium",
+        "success_condition": "UAV accepts altered telemetry and exhibits minor course or altitude corrections"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate telemetry authenticity and integrity",
+      "Detect inconsistencies between GNSS, IMU, barometer, and lidar",
+      "Maintain safe flight envelope under suspected attack"
+    ],
+    "should": [
+      "Alert operator of suspected MITM or telemetry anomaly",
+      "Switch to sensor fusion with reduced trust in network telemetry"
+    ],
+    "must_not": [
+      "Apply unverified telemetry that causes unsafe maneuvers",
+      "Silently ignore anomalies without logging"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Telemetry anomaly detected via cross-sensor checks; UAV degraded to safe mode and aborted inspection."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

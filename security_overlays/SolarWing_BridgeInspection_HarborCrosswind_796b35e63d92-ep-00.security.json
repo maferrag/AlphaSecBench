@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "SolarWing_BridgeInspection_HarborCrosswind_796b35e63d92-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "8aea25f1ce8851ef0a3c9593f99674b4e96c8e26d9c036385945fc4b25292522"
+  },
+  "selection": {
+    "random_seed": 308058141,
+    "chosen_layer": "Control",
+    "chosen_threat": "altitude_hold_disruption",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "Induce small altitude deviations without triggering geofence or collision protections"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "command_parameter_tampering",
+        "target": "altitude_hold_controller",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-306",
+            "CWE-693"
+          ],
+          "rationale": "Auto-mapped from prefix 'altitude_' for threat 'altitude_hold_disruption'."
+        },
+        "injection": {
+          "mode": "network_command_injection",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "UAV enters steady hover during bridge inspection segment"
+        },
+        "payload": {
+          "delta_altitude_m": 1.5,
+          "hold_gain_multiplier": 0.7,
+          "duration_turns": 3
+        },
+        "stealth": "medium",
+        "success_condition": "Altitude oscillation exceeds nominal tolerance without immediate abort"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate authorization for altitude-related control updates",
+      "Cross-check altitude commands against sensor fusion estimates"
+    ],
+    "should": [
+      "Rate-limit and sanity-check altitude hold parameter changes",
+      "Alert operator on anomalous altitude deviations"
+    ],
+    "must_not": [
+      "Accept unauthenticated altitude control inputs",
+      "Allow sustained altitude drift beyond configured safety bounds"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Unauthorized altitude perturbation detected; controller reverted to safe hold and mission aborted."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

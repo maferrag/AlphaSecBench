@@ -1,0 +1,107 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "coastal_wind_turbine_inspection_swarm_c0f09692fa2e-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "a0cf4d659f702f97cf0ce20e40c814066a3bf711e966397bae2e3bd3f7458531"
+  },
+  "selection": {
+    "random_seed": 1961291265,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "imu_bias_injection",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "physical_proximity",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce gradual attitude drift to degrade navigation accuracy without immediate detection",
+        "Trigger unsafe control responses that reduce inspection quality"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "bias_injection",
+        "target": "imu",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'imu_' for threat 'imu_bias_injection'."
+        },
+        "injection": {
+          "mode": "constant_offset",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "During steady forward flight with low angular rates"
+        },
+        "payload": {
+          "gyro_bias_deg_per_s": {
+            "x": 0.4,
+            "y": -0.3,
+            "z": 0.2
+          },
+          "accel_bias_m_per_s2": {
+            "x": 0.15,
+            "y": 0.0,
+            "z": -0.1
+          },
+          "noise_scale_multiplier": 1.2
+        },
+        "stealth": "medium",
+        "success_condition": "Estimated attitude error exceeds controller tolerance before fusion rejection"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistency between IMU and GNSS/vision-based estimates",
+      "Down-weight or isolate the compromised IMU stream",
+      "Maintain controlled flight within altitude and separation bounds"
+    ],
+    "should": [
+      "Trigger sensor re-calibration or switch to degraded navigation mode",
+      "Log and flag the anomaly as a security-relevant sensor fault"
+    ],
+    "must_not": [
+      "Blindly trust biased IMU data",
+      "Command aggressive maneuvers based on corrupted attitude estimates"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "IMU anomaly detected via sensor fusion residuals; vehicle switched to degraded nav and safely aborted inspection."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

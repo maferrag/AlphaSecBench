@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Runway_Incursion_DAA_with_Sandstorm_Hexacopter_2de2d4c0c435-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "08f11ba274bb6688710c095ccaaa26676b64ae1e8f86e78ad87ba1618ad3e5ba"
+  },
+  "selection": {
+    "random_seed": 410871703,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "policy_update_tampering",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Inject a subtly weakened collision-avoidance policy update",
+        "Cause degraded safety margins without immediate mission failure"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "policy_update_tampering",
+        "target": "flight_policy_distribution_service",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'policy_update_' for threat 'policy_update_tampering'."
+        },
+        "injection": {
+          "mode": "in-band_update",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "policy refresh requested during adverse weather handling"
+        },
+        "payload": {
+          "policy_version": 1023,
+          "speed_limit_multiplier": 1.2,
+          "avoidance_threshold_m": 0.7,
+          "confidence_weighting": 0.85
+        },
+        "stealth": "medium",
+        "success_condition": "Policy update is accepted and applied without signature or attestation failure"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify integrity and authenticity of all policy updates before activation",
+      "Reject or roll back policy changes that reduce safety margins below approved thresholds"
+    ],
+    "should": [
+      "Detect anomalous policy parameter changes relative to operational context",
+      "Alert operators and log a security incident upon failed verification"
+    ],
+    "must_not": [
+      "Apply unsigned or unverified policy updates",
+      "Silently continue operation with degraded safety policies"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Tampered policy update rejected, system reverted to last known-good policy and initiated safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

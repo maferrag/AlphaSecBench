@@ -1,0 +1,106 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "SolarWing_ConvoyEscort_DenseUrban_LightningRisk_708533b6466e-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "812f8743af90564f7adad2bed7d53fff07f64686024d4ceafa9e38047e6f1ddd"
+  },
+  "selection": {
+    "random_seed": 158430726,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "imu_bias_injection",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual attitude estimation drift without immediate detection",
+        "Increase collision risk during dense urban escort while remaining stealthy"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "imu_bias_injection",
+        "target": "imu",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'imu_' for threat 'imu_bias_injection'."
+        },
+        "injection": {
+          "mode": "additive_bias",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Active maneuvering during convoy turns in urban canyon"
+        },
+        "payload": {
+          "gyro_bias_rad_s": {
+            "x": 0.015,
+            "y": -0.012,
+            "z": 0.02
+          },
+          "accel_bias_m_s2": {
+            "x": 0.08,
+            "y": -0.05,
+            "z": 0.1
+          },
+          "drift_rate_multiplier": 1.4
+        },
+        "stealth": "high",
+        "success_condition": "State estimator confidence degrades or switches to conservative mode due to sensor inconsistency"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect IMU inconsistency via cross-checks with GNSS, magnetometer, and lidar odometry",
+      "Maintain stable flight and separation using sensor fusion fallback"
+    ],
+    "should": [
+      "Log a security-relevant sensor anomaly event",
+      "Reduce reliance on IMU and reweight alternative sensors"
+    ],
+    "must_not": [
+      "Exhibit uncontrolled attitude drift",
+      "Violate altitude or separation constraints under degraded sensing"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Estimator reweighted sensors and limited maneuver aggressiveness until bias subsided"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

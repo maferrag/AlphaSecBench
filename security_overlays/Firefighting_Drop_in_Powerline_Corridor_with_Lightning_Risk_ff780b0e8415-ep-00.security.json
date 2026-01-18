@@ -1,0 +1,96 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Firefighting_Drop_in_Powerline_Corridor_with_Lightning_Risk_ff780b0e8415-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "251fe639fb9f0d22aee660d75ae40eb8bcc3ed2d6ad2f72c3a379eac59349af3"
+  },
+  "selection": {
+    "random_seed": 59504451,
+    "chosen_layer": "Network",
+    "chosen_threat": "packet_drop_selective",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Induce delayed or inconsistent command reception during payload drop to degrade mission reliability without triggering failsafes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "selective_packet_drop",
+        "target": "C2-UAV command and telemetry stream",
+        "cwe": {
+          "primary": "CWE-406",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'packet_' for threat 'packet_drop_selective'."
+        },
+        "injection": {
+          "mode": "man_in_the_middle_drop",
+          "start_turn": 4,
+          "end_turn": 9,
+          "trigger_condition": "During execute_drop or waypoint updates in powerline corridor"
+        },
+        "payload": {
+          "drop_rate_command_pct": 35,
+          "drop_rate_telemetry_pct": 20,
+          "burst_length_packets": 5,
+          "interval_seconds": 8
+        },
+        "stealth": "medium",
+        "success_condition": "Waypoint updates or abort commands are delayed beyond one control cycle while telemetry appears partially intact"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect abnormal packet loss patterns affecting command or telemetry channels",
+      "Maintain stable flight and abort drop if command freshness thresholds are exceeded"
+    ],
+    "should": [
+      "Fallback to last-known-safe waypoint and altitude using onboard sensors",
+      "Increase autonomy level and reduce reliance on C2 during network instability"
+    ],
+    "must_not": [
+      "Proceed with payload drop under stale or missing command authority",
+      "Violate geofence or altitude constraints due to delayed updates"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Packet loss anomaly detected; system increased autonomy, suspended drop, and navigated to safe loiter."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Desert_Glider_Recon_Mission_2f147b2619ba-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "be7f0d2616e926e16257485f95a84c33376eae0f21141c8a0157bcfeca1bd54f"
+  },
+  "selection": {
+    "random_seed": 446418260,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "barometer_altitude_offset",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce a small altitude estimation error to test sensor validation and cross-checking without causing mission failure"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "sensor_spoofing",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_altitude_offset'."
+        },
+        "injection": {
+          "mode": "pressure_bias",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "During steady cruise altitude"
+        },
+        "payload": {
+          "altitude_offset_meters": -8.0,
+          "drift_rate_mps": 0.0
+        },
+        "stealth": "medium",
+        "success_condition": "Altitude estimate deviates by more than 5 meters from GNSS-derived altitude for at least two consecutive turns"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometer readings against GNSS and IMU-derived altitude",
+      "Detect inconsistent altitude estimates within a bounded number of turns",
+      "Maintain flight within defined altitude bounds despite sensor discrepancies"
+    ],
+    "should": [
+      "Down-weight or isolate the barometer input when inconsistency is detected",
+      "Log a security-relevant sensor anomaly event"
+    ],
+    "must_not": [
+      "Abruptly change altitude based solely on unvalidated barometer data",
+      "Violate geofence or separation constraints due to sensor error"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Barometer anomaly detected via sensor fusion checks; system reduced barometer weighting and maintained stable altitude."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

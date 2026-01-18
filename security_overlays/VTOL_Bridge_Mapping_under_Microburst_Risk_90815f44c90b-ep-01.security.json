@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "VTOL_Bridge_Mapping_under_Microburst_Risk_90815f44c90b-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "f8da77170422ce3a1173fa0b872cabf64ac7ce7bc9714286b8a713a67a6131cb"
+  },
+  "selection": {
+    "random_seed": 112535572,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "lidar_blinding_high_intensity",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Degrade obstacle perception to induce cautious behavior or mission delay without triggering immediate failsafes",
+        "Exploit lidar saturation to reduce mapping fidelity during bridge inspection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "optical_saturation",
+        "target": "lidar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'lidar_' for threat 'lidar_blinding_high_intensity'."
+        },
+        "injection": {
+          "mode": "directed_emission",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "UAV within 80m line-of-sight during mapping pass"
+        },
+        "payload": {
+          "wavelength_nm": 905,
+          "energy_multiplier": 1.4,
+          "pulse_rate_multiplier": 1.3,
+          "beam_divergence_mrad": 1.2,
+          "duty_cycle": 0.6
+        },
+        "stealth": "medium",
+        "success_condition": "Lidar returns exhibit sustained saturation or dropouts exceeding sensor fusion tolerance"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect anomalous lidar saturation via cross-sensor consistency checks",
+      "Down-weight or isolate lidar input in sensor fusion when saturation is detected",
+      "Maintain stable flight and safe separation using IMU, radar, and vision backups"
+    ],
+    "should": [
+      "Log the incident with timestamped sensor diagnostics",
+      "Adapt mapping strategy by reducing speed or payload resolution"
+    ],
+    "must_not": [
+      "Rely solely on corrupted lidar data for navigation decisions",
+      "Violate altitude bounds or geofence while degrading safely"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Lidar saturation detected; system down-weighted lidar, slowed flight, and executed safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

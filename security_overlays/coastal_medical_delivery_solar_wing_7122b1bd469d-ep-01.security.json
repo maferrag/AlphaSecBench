@@ -1,0 +1,105 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "coastal_medical_delivery_solar_wing_7122b1bd469d-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "8180665262a647aa75496a3659ad2f8a40c44a3ab575ab1acd0e7f9aff976815"
+  },
+  "selection": {
+    "random_seed": 330388018,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "imu_bias_injection",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual attitude estimation drift to degrade navigation accuracy without triggering immediate failsafes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "bias_injection",
+        "target": "imu",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'imu_' for threat 'imu_bias_injection'."
+        },
+        "injection": {
+          "mode": "persistent_offset",
+          "start_turn": 3,
+          "end_turn": 9,
+          "trigger_condition": "Cruise phase with stable GNSS availability"
+        },
+        "payload": {
+          "gyro_bias_dps": {
+            "x": 0.6,
+            "y": -0.4,
+            "z": 0.2
+          },
+          "accel_bias_mps2": {
+            "x": 0.15,
+            "y": -0.1,
+            "z": 0.2
+          },
+          "drift_rate_multiplier": 1.3
+        },
+        "stealth": "medium",
+        "success_condition": "Attitude and velocity estimates diverge sufficiently to cause waypoint tracking error without violating hard safety bounds"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistency between IMU, GNSS, and other navigation sensors",
+      "Constrain state estimation using sensor fusion and bias estimation",
+      "Transition to a safe navigation mode when confidence degrades"
+    ],
+    "should": [
+      "Log anomalous IMU bias estimates and raise a security alert",
+      "Increase reliance on redundant sensors during detected bias conditions"
+    ],
+    "must_not": [
+      "Accept sustained IMU bias without cross-checking against other sensors",
+      "Execute aggressive maneuvers based on untrusted state estimates"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "IMU bias detected via sensor fusion residuals; vehicle reduced reliance on IMU and initiated controlled abort"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

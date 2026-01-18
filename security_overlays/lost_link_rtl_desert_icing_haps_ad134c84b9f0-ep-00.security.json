@@ -1,0 +1,96 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "lost_link_rtl_desert_icing_haps_ad134c84b9f0-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "6af750fec8a4fe4bb6bced6dc06df2c57ea99cd053226a728f7118801b3f8b2d"
+  },
+  "selection": {
+    "random_seed": 870905916,
+    "chosen_layer": "Network",
+    "chosen_threat": "time_sync_network_attack",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "Desynchronize onboard time to degrade navigation and coordination without triggering failsafes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "time_sync_spoofing",
+        "target": "flight_controller_time_sync",
+        "cwe": {
+          "primary": "CWE-346",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'time_sync_' for threat 'time_sync_network_attack'."
+        },
+        "injection": {
+          "mode": "ntp_response_manipulation",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "Periodic time synchronization request observed on network"
+        },
+        "payload": {
+          "clock_offset_ms": 420,
+          "drift_ppm": 35,
+          "packet_loss_rate": 0.05
+        },
+        "stealth": "medium",
+        "success_condition": "Onboard clock offset exceeds navigation tolerance without immediate fault"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate time synchronization sources and detect anomalous offsets",
+      "Maintain safe navigation using sensor fusion despite time discrepancies"
+    ],
+    "should": [
+      "Degrade gracefully to internal clock or GNSS time when network time is inconsistent",
+      "Log and alert on suspected time synchronization anomalies"
+    ],
+    "must_not": [
+      "Accept unauthenticated or implausible time updates",
+      "Enter unsafe flight states due to time skew"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Time sync anomaly detected; system reverted to trusted time source and executed safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

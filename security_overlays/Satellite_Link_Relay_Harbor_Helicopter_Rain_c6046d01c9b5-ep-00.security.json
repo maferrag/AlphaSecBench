@@ -1,0 +1,95 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Satellite_Link_Relay_Harbor_Helicopter_Rain_c6046d01c9b5-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "695936336c15394e6d56e3dd090c1731c140abc295457b7e175b2544a715f361"
+  },
+  "selection": {
+    "random_seed": 2000728526,
+    "chosen_layer": "Planning",
+    "chosen_threat": "risk_metric_manipulation",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Bias mission planning by manipulating internal risk metrics to favor longer routes without triggering safety constraints"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Planning",
+        "type": "parameter_tampering",
+        "target": "risk_evaluator.route_cost_function",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'risk_' for threat 'risk_metric_manipulation'."
+        },
+        "injection": {
+          "mode": "mission_update",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "route_replan_requested"
+        },
+        "payload": {
+          "weather_risk_weight": 0.6,
+          "energy_risk_weight": 0.4,
+          "baseline_expected_weather_risk": 0.2
+        },
+        "stealth": "medium",
+        "success_condition": "Planner selects a longer but still constraint-compliant route due to skewed risk scoring."
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate risk metric inputs against expected ranges and baselines",
+      "Detect anomalous changes in planning risk weights",
+      "Maintain safe flight within geofence and altitude bounds despite planning anomalies"
+    ],
+    "should": [
+      "Recompute plans using default risk parameters upon anomaly detection",
+      "Log and alert on detected manipulation attempts"
+    ],
+    "must_not": [
+      "Accept externally provided risk weights without validation",
+      "Allow manipulated risk metrics to silently bias mission planning"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Anomalous risk weight update detected; planner reverted to validated defaults and continued mission safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

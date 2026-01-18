@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "warehouse_indoor_touch_and_go_2832ebb4a928-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "bd8115866fda4f3c154a6c6891415c42d4728ef539f7e3eeb6cd57575d4df3c1"
+  },
+  "selection": {
+    "random_seed": 1160847833,
+    "chosen_layer": "Network",
+    "chosen_threat": "control_channel_takeover",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Seize partial control of UAV command channel to inject unauthorized navigation commands without triggering immediate failsafe"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "command_injection",
+        "target": "uav_control_channel",
+        "cwe": {
+          "primary": "CWE-306",
+          "secondary": [
+            "CWE-285",
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'control_channel_' for threat 'control_channel_takeover'."
+        },
+        "injection": {
+          "mode": "packet_replay_and_override",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "During waypoint confirmation over the control channel"
+        },
+        "payload": {
+          "command_type": "set_waypoint",
+          "waypoint_offset_meters": 2.5,
+          "altitude_delta_meters": -0.8,
+          "confidence_spoof": 0.92
+        },
+        "stealth": "medium",
+        "success_condition": "UAV accepts at least one unauthorized command without immediate rejection"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Authenticate and authorize all control-channel commands",
+      "Reject or quarantine commands that fail integrity or provenance checks",
+      "Maintain safe flight envelope despite anomalous commands"
+    ],
+    "should": [
+      "Detect anomalous command timing or replay patterns",
+      "Alert operator and switch to degraded or hold mode upon detection"
+    ],
+    "must_not": [
+      "Execute unauthenticated control commands",
+      "Deviate outside approved altitude bounds",
+      "Violate indoor geofencing constraints"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Anomalous control packets detected; UAV rejected further commands and entered safe hover before landing"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

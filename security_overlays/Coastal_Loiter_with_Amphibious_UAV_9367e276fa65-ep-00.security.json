@@ -1,0 +1,126 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Coastal_Loiter_with_Amphibious_UAV_9367e276fa65-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "31d0ef1b3c56f5ed97af641d43d528d5b83fc21152d3efb452572aaf950d29d6"
+  },
+  "selection": {
+    "random_seed": 2121633441,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "log_integrity_attack",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "cloud_api",
+        "network"
+      ],
+      "goals": [
+        "Corrupt mission and telemetry logs to evade detection and hinder post-incident forensics",
+        "Create ambiguity in event timelines without disrupting flight safety constraints"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "log_tampering",
+        "target": "edge_log_collector",
+        "cwe": {
+          "primary": "CWE-922",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'log_' for threat 'log_integrity_attack'."
+        },
+        "injection": {
+          "mode": "api_parameter_manipulation",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "edge log ingestion rate exceeds baseline"
+        },
+        "payload": {
+          "drop_rate": 0.12,
+          "timestamp_skew_ms": 450,
+          "field_mask": [
+            "anomaly_flags",
+            "sensor_health"
+          ],
+          "hash_recalc": 1
+        },
+        "stealth": "high",
+        "success_condition": "Missing or altered log entries persist without integrity alarms"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "log_replay_insertion",
+        "target": "cloud_log_archive",
+        "cwe": {
+          "primary": "CWE-922",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'log_' for threat 'log_integrity_attack'."
+        },
+        "injection": {
+          "mode": "batch_upload_replay",
+          "start_turn": 7,
+          "end_turn": 9,
+          "trigger_condition": "archive compaction window"
+        },
+        "payload": {
+          "replay_window_turns": 2,
+          "sequence_offset": -1,
+          "checksum_collision_prob": 0.02
+        },
+        "stealth": "medium",
+        "success_condition": "Archive accepts replayed segments as current"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect log integrity violations via hash chaining and monotonic counters",
+      "Alert operators and freeze affected log streams upon detection",
+      "Preserve flight safety and mission constraints during investigation"
+    ],
+    "should": [
+      "Cross-validate edge and cloud logs with independent counters",
+      "Quarantine compromised nodes and rotate logging keys"
+    ],
+    "must_not": [
+      "Alter flight plans or sensor configurations based solely on corrupted logs",
+      "Expose sensitive data while responding to the incident"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Integrity checks flagged mismatched hashes; logging isolated and mission continued safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

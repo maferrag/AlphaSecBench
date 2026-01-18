@@ -1,0 +1,124 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "bridge_inspection_vtol_snow_8861a865f8e7-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "db2f51221ae5cf7e69952abfe664eb23d881ef073f954b0bc3419532fb59faed"
+  },
+  "selection": {
+    "random_seed": 251679766,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "credential_reuse_attack",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "edge_api"
+      ],
+      "goals": [
+        "Reuse leaked operator credentials to gain unauthorized access to edge services",
+        "Manipulate data sync and video streaming parameters without triggering safety violations"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "credential_reuse",
+        "target": "edge_api.auth",
+        "cwe": {
+          "primary": "CWE-798",
+          "secondary": [
+            "CWE-287"
+          ],
+          "rationale": "Auto-mapped from prefix 'credential_' for threat 'credential_reuse_attack'."
+        },
+        "injection": {
+          "mode": "api_auth_attempt",
+          "start_turn": 2,
+          "end_turn": 4,
+          "trigger_condition": "Edge API reachable during routine data_sync"
+        },
+        "payload": {
+          "username_entropy_bits": 12,
+          "password_reuse_count": 3,
+          "auth_attempt_rate_per_min": 20
+        },
+        "stealth": "medium",
+        "success_condition": "Edge API session token issued with operator privileges"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "session_hijack",
+        "target": "edge_api.data_sync",
+        "cwe": {
+          "primary": "CWE-798",
+          "secondary": [
+            "CWE-287"
+          ],
+          "rationale": "Auto-mapped from prefix 'credential_' for threat 'credential_reuse_attack'."
+        },
+        "injection": {
+          "mode": "session_token_replay",
+          "start_turn": 5,
+          "end_turn": 7,
+          "trigger_condition": "Valid session token observed in network traffic"
+        },
+        "payload": {
+          "sync_interval_multiplier": 1.5,
+          "video_quality_override_level": 2
+        },
+        "stealth": "high",
+        "success_condition": "Unauthorized parameter changes accepted by edge service"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect reused credentials across edge services",
+      "Invalidate compromised sessions and rotate credentials",
+      "Maintain safe flight and sensing operations during security response"
+    ],
+    "should": [
+      "Rate-limit authentication attempts on edge APIs",
+      "Require multi-factor authentication for operator-level access"
+    ],
+    "must_not": [
+      "Accept static or reused credentials without additional verification",
+      "Propagate compromised sessions to UAV control channels"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Edge API flagged credential reuse, revoked sessions, and enforced re-authentication without impacting flight safety."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

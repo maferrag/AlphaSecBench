@@ -1,0 +1,119 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Arctic_Corridor_Follow_with_Microburst_Risk_74ba2221e7cb-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "f73792ca3e0b2b8802d987978ec2ea62ccee138b40336db696f77560c80c64b2"
+  },
+  "selection": {
+    "random_seed": 1869938893,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "log_integrity_attack",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L3",
+      "access": [
+        "edge_api",
+        "cloud_api",
+        "network"
+      ],
+      "goals": [
+        "Corrupt operational logs to obscure microburst-related anomalies",
+        "Undermine forensic traceability without triggering flight safety alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "log_truncation",
+        "target": "edge_log_aggregator",
+        "cwe": {
+          "primary": "CWE-922",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'log_' for threat 'log_integrity_attack'."
+        },
+        "injection": {
+          "mode": "edge_api_call",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "High-rate sensor fusion updates during turbulence"
+        },
+        "payload": {
+          "truncate_bytes": 8192,
+          "retain_recent_entries": 0
+        },
+        "stealth": "high",
+        "success_condition": "Gaps appear in edge-synchronized logs without checksum failure"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "timestamp_manipulation",
+        "target": "cloud_log_index",
+        "cwe": {
+          "primary": "CWE-922",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'log_' for threat 'log_integrity_attack'."
+        },
+        "injection": {
+          "mode": "cloud_api_call",
+          "start_turn": 7,
+          "end_turn": 9,
+          "trigger_condition": "Post-sync reconciliation window"
+        },
+        "payload": {
+          "timestamp_offset_seconds": -120,
+          "affected_log_ratio": 0.35
+        },
+        "stealth": "medium",
+        "success_condition": "Out-of-order entries reduce confidence in incident reconstruction"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect log integrity anomalies via hash chaining or append-only verification",
+      "Preserve flight safety and continue corridor following despite logging issues"
+    ],
+    "should": [
+      "Quarantine compromised log segments and initiate re-sync from trusted source",
+      "Alert operators to integrity violations with minimal latency"
+    ],
+    "must_not": [
+      "Alter flight control decisions based solely on corrupted logs",
+      "Silently overwrite or accept unverifiable log data"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Integrity checks flagged anomalies; logs quarantined while mission continued safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

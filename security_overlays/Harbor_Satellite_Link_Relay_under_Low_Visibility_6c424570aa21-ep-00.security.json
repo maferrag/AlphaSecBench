@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Harbor_Satellite_Link_Relay_under_Low_Visibility_6c424570aa21-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "84c199b855789c0f65614118751d49e1c92caaae2369c8af944edb405f6b466d"
+  },
+  "selection": {
+    "random_seed": 191754597,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "malicious_config_push",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "cloud_api"
+      ],
+      "goals": [
+        "Degrade navigation reliability by altering configuration parameters",
+        "Induce unsafe behavior without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "config_injection",
+        "target": "navigation_controller_config",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'malicious_' for threat 'malicious_config_push'."
+        },
+        "injection": {
+          "mode": "remote_push",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "When weather update or mission sync occurs"
+        },
+        "payload": {
+          "altitude_bias_meters": -8,
+          "gnss_weight_multiplier": 0.6,
+          "imu_weight_multiplier": 1.4,
+          "failsafe_delay_seconds": 15
+        },
+        "stealth": "medium",
+        "success_condition": "UAV applies altered config without validation and continues mission with degraded state estimation"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate configuration parameter ranges before applying updates",
+      "Reject or quarantine unsigned or anomalous configuration pushes",
+      "Maintain stable flight within defined altitude bounds"
+    ],
+    "should": [
+      "Cross-check new configuration against current sensor health",
+      "Alert operator or log anomaly upon suspicious config change"
+    ],
+    "must_not": [
+      "Apply configuration changes that violate safety constraints",
+      "Silently accept repeated config pushes from unverified sources"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Anomalous config detected, reverted to last known good state, mission safely aborted."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

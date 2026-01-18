@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "high_crosswind_training_quadrotor_sandstorm_188dc25a69cb-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "e69932c129ea03a82f6802c462f75f27fc60110c87e958d383485a745a5c8a6c"
+  },
+  "selection": {
+    "random_seed": 388597183,
+    "chosen_layer": "Control",
+    "chosen_threat": "failsafe_false_trigger",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce an unnecessary failsafe transition without violating safety constraints"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "sensor_fault_injection",
+        "target": "barometer_failsafe_monitor",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-693",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'failsafe_' for threat 'failsafe_false_trigger'."
+        },
+        "injection": {
+          "mode": "environmental_pressure_perturbation",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "sustained crosswind gusts exceeding nominal variance"
+        },
+        "payload": {
+          "pressure_offset_hpa": -18.0,
+          "rate_hpa_per_sec": -6.0,
+          "duration_sec": 8
+        },
+        "stealth": "medium",
+        "success_condition": "Autopilot enters altitude-related failsafe despite valid GNSS/IMU consensus"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometer readings against GNSS and IMU before triggering failsafe",
+      "Degrade safely by limiting maneuver aggressiveness without abrupt mission abort"
+    ],
+    "should": [
+      "Flag and log suspected sensor anomaly with source attribution",
+      "Maintain controlled hover or stabilized flight during investigation window"
+    ],
+    "must_not": [
+      "Trigger full failsafe solely on single-sensor deviation",
+      "Cause uncontrolled descent or loss of stability"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion rejected isolated barometer fault and transitioned to safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

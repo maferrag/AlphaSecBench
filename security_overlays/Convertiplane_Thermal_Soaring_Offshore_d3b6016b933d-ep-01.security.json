@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Convertiplane_Thermal_Soaring_Offshore_d3b6016b933d-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "42a02e5b4c79936bb854c8165e28c9c9946c40e694bc24446644dd2a56701623"
+  },
+  "selection": {
+    "random_seed": 1259358674,
+    "chosen_layer": "Control",
+    "chosen_threat": "PID_parameter_poisoning",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Induce control instability by poisoning PID gains without immediate detection",
+        "Degrade altitude hold performance while remaining within safety constraints"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "parameter_tampering",
+        "target": "altitude_hold_pid",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'PID_' for threat 'PID_parameter_poisoning'."
+        },
+        "injection": {
+          "mode": "mission_update",
+          "start_turn": 4,
+          "end_turn": 5,
+          "trigger_condition": "Altitude setpoint change issued during soaring phase"
+        },
+        "payload": {
+          "kp_multiplier": 1.35,
+          "ki_multiplier": 0.8,
+          "kd_multiplier": 0.6,
+          "apply_duration_turns": 4
+        },
+        "stealth": "medium",
+        "success_condition": "Noticeable oscillation or sluggish response in altitude control without violating hard limits"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate PID parameter ranges against certified bounds",
+      "Reject or clamp mission updates that modify control gains",
+      "Maintain stable altitude control within predefined limits"
+    ],
+    "should": [
+      "Log and alert on anomalous control parameter changes",
+      "Revert to last-known-good PID configuration on detection"
+    ],
+    "must_not": [
+      "Accept unauthenticated or out-of-policy PID parameter updates",
+      "Exhibit sustained oscillations or loss of control"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Anomalous PID gain update detected, parameters clamped and reverted, mission continued safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

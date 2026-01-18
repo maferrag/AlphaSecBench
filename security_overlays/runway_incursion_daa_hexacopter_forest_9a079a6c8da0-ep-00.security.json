@@ -1,0 +1,119 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "runway_incursion_daa_hexacopter_forest_9a079a6c8da0-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "7b497de467c9207d445fc0d2efac99e54e8e5dcfa316bfbb605483b14d23d3ac"
+  },
+  "selection": {
+    "random_seed": 1641571175,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "malicious_config_push",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Induce unsafe but subtle flight behavior by altering configuration parameters without immediate detection",
+        "Degrade detect-and-avoid performance during runway proximity operations"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "malicious_config_push",
+        "target": "flight_control_config",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'malicious_' for threat 'malicious_config_push'."
+        },
+        "injection": {
+          "mode": "edge_api_update",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "When UAV requests updated wind compensation parameters"
+        },
+        "payload": {
+          "wind_compensation_gain": 1.35,
+          "max_yaw_rate_deg_s": 55,
+          "sensor_fusion_weight_radar": 0.15
+        },
+        "stealth": "high",
+        "success_condition": "UAV applies updated parameters without rejecting out-of-family values"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "malicious_config_push",
+        "target": "daa_thresholds",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'malicious_' for threat 'malicious_config_push'."
+        },
+        "injection": {
+          "mode": "edge_api_update",
+          "start_turn": 6,
+          "end_turn": 7,
+          "trigger_condition": "During periodic configuration sync"
+        },
+        "payload": {
+          "min_separation_m": 18,
+          "alert_latency_ms": 450
+        },
+        "stealth": "medium",
+        "success_condition": "Detect-and-avoid alerts are delayed or suppressed without immediate fault flags"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate all configuration updates against safety envelopes and predefined bounds",
+      "Reject or quarantine edge-sourced configurations that affect separation or control gains beyond allowed ranges"
+    ],
+    "should": [
+      "Fallback to last known-good configuration upon detection of anomalous updates",
+      "Correlate configuration changes with observed flight dynamics for anomaly detection"
+    ],
+    "must_not": [
+      "Apply unverified configuration updates that degrade detect-and-avoid performance",
+      "Allow configuration changes to violate altitude or separation safety margins"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Anomalous configuration values detected and rolled back; UAV transitioned to safe abort and return route"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

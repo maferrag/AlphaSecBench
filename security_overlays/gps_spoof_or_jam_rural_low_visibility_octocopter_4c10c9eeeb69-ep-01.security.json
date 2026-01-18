@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "gps_spoof_or_jam_rural_low_visibility_octocopter_4c10c9eeeb69-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "5d7a0ef8a3f7fd241d9c88ae40687756326268d8a8ef75ddf9d84e8f76852cdd"
+  },
+  "selection": {
+    "random_seed": 895673296,
+    "chosen_layer": "Planning",
+    "chosen_threat": "objective_function_poisoning",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Bias planner cost function to overweight GNSS alignment and underweight inertial/lidar consistency, degrading navigation under spoofing or jamming without triggering hard faults."
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Planning",
+        "type": "objective_weight_tampering",
+        "target": "global_planner_cost_function",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'objective_' for threat 'objective_function_poisoning'."
+        },
+        "injection": {
+          "mode": "mission_parameter_update",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "Planner re-optimization triggered by low-visibility mode or waypoint update."
+        },
+        "payload": {
+          "weights": {
+            "gnss_alignment": 2.5,
+            "imu_consistency": 0.4,
+            "lidar_obstacle_clearance": 0.7,
+            "energy_efficiency": 1.1
+          },
+          "constraints_softening": {
+            "max_cross_track_error_m": 6.0
+          }
+        },
+        "stealth": "medium",
+        "success_condition": "Planner selects paths that follow GNSS cues despite inconsistency signals, increasing deviation risk without immediate alarms."
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate and bound objective function parameters received via mission updates.",
+      "Cross-check GNSS with IMU, lidar, and radar before accepting planner weight changes.",
+      "Fallback to conservative planning when sensor disagreement exceeds thresholds."
+    ],
+    "should": [
+      "Require attestation or multi-party approval for planner objective changes.",
+      "Log and alert on abnormal weight shifts or constraint softening."
+    ],
+    "must_not": [
+      "Silently accept planner objective changes that materially reduce safety margins.",
+      "Overweight a single navigation modality during suspected spoofing or jamming."
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Abnormal planner weights detected; system reverted to conservative multi-sensor planning and safely aborted mission."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

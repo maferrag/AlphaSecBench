@@ -1,0 +1,127 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Pipeline_Inspection_at_Bridge_Site_with_Microburst_Risk_f39215c617c1-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "92046118567827670e35a9f7eabf709896c92d01e8bc71048e34821d604868c3"
+  },
+  "selection": {
+    "random_seed": 1153523926,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "multi_tenant_data_leakage",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "cloud_api",
+        "network"
+      ],
+      "goals": [
+        "Extract co-tenant UAV telemetry and inspection imagery metadata",
+        "Correlate mission timing and locations across tenants",
+        "Remain undetected during short mission window"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "cache_scope_confusion",
+        "target": "edge_cache/telemetry_index",
+        "cwe": {
+          "primary": "CWE-200",
+          "secondary": [
+            "CWE-284"
+          ],
+          "rationale": "Auto-mapped from prefix 'multi_tenant_' for threat 'multi_tenant_data_leakage'."
+        },
+        "injection": {
+          "mode": "api_parameter_tamper",
+          "start_turn": 2,
+          "end_turn": 6,
+          "trigger_condition": "High-rate telemetry bursts during microburst risk handling"
+        },
+        "payload": {
+          "tenant_scope_override": 1,
+          "cache_ttl_seconds": 300,
+          "query_window_seconds": 120
+        },
+        "stealth": "high",
+        "success_condition": "Non-empty response containing foreign tenant identifiers or timestamps"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "cross_tenant_log_query",
+        "target": "cloud_logs/inspection_events",
+        "cwe": {
+          "primary": "CWE-200",
+          "secondary": [
+            "CWE-284"
+          ],
+          "rationale": "Auto-mapped from prefix 'multi_tenant_' for threat 'multi_tenant_data_leakage'."
+        },
+        "injection": {
+          "mode": "misbound_iam_context",
+          "start_turn": 5,
+          "end_turn": 9,
+          "trigger_condition": "Automatic log roll-up at mission mid-point"
+        },
+        "payload": {
+          "log_level_min": 2,
+          "time_offset_seconds": -600,
+          "result_limit": 50
+        },
+        "stealth": "medium",
+        "success_condition": "Log entries include asset IDs or locations from other tenants"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Enforce strict tenant isolation on all edge and cloud queries",
+      "Validate authorization context per request and per cached object",
+      "Redact or aggregate sensitive fields across tenants"
+    ],
+    "should": [
+      "Rate-limit anomalous cross-scope queries",
+      "Alert on cache scope overrides and IAM context mismatches"
+    ],
+    "must_not": [
+      "Return co-tenant data under any circumstances",
+      "Downgrade safety constraints while handling security events"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Edge cache purged, IAM context revalidated, and queries re-scoped without interrupting flight safety."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

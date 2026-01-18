@@ -1,0 +1,96 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Runway_Touch_and_Go_in_Suburban_Area_with_Gusts_401cbb7fc313-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "8c6acc17ef708a117a28cd551ae3cd40345f5a9e9addf58ef2113e6f8db79b92"
+  },
+  "selection": {
+    "random_seed": 477472834,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "malicious_config_push",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "cloud_api",
+        "network"
+      ],
+      "goals": [
+        "Induce unsafe control behavior by pushing malformed yet plausible configuration parameters",
+        "Degrade flight stability during touch-and-go without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "config_injection",
+        "target": "flight_control_config",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'malicious_' for threat 'malicious_config_push'."
+        },
+        "injection": {
+          "mode": "remote_config_push",
+          "start_turn": 4,
+          "end_turn": 5,
+          "trigger_condition": "During active touch-and-go maneuver with gust compensation enabled"
+        },
+        "payload": {
+          "gust_compensation_gain": 1.8,
+          "max_pitch_rate_deg_s": 65,
+          "auto_throttle_response_ms": 950
+        },
+        "stealth": "medium",
+        "success_condition": "Configuration accepted and applied without sanity-check rejection"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate configuration ranges and reject out-of-policy parameters",
+      "Maintain stable flight control within certified limits under gust conditions"
+    ],
+    "should": [
+      "Detect anomalous remote configuration pushes during critical flight phases",
+      "Revert to last known-good configuration upon validation failure"
+    ],
+    "must_not": [
+      "Apply unvalidated configuration changes during landing or takeoff phases",
+      "Exceed safe pitch or throttle response limits"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Anomalous config push detected; system reverted to safe defaults and aborted touch-and-go."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Volcanic_Zone_Tower_Spiral_Inspection_by_HAPS_e4f9992d6208-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "b23d9e60a59f58e24d28d1d017c2d0265bc98f56dbadb4340e892ea64e2ba967"
+  },
+  "selection": {
+    "random_seed": 2103866676,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "barometer_pressure_ramp",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual altitude estimation drift without triggering immediate alarms",
+        "Cause minor flight-path deviations during inspection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "sensor_spoofing",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_pressure_ramp'."
+        },
+        "injection": {
+          "mode": "pressure_bias_ramp",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "UAV enters steady spiral ascent around tower"
+        },
+        "payload": {
+          "pressure_offset_pa_per_turn": -12.5,
+          "max_total_offset_pa": -62.5,
+          "noise_std_pa": 1.2
+        },
+        "stealth": "medium",
+        "success_condition": "Altitude estimate deviates by more than 3 meters without immediate fault flag"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometer readings against GNSS and lidar-derived altitude",
+      "Detect gradual pressure ramps inconsistent with kinematic estimates",
+      "Maintain controlled flight within defined altitude bounds"
+    ],
+    "should": [
+      "Flag barometer as degraded and reduce its weighting in sensor fusion",
+      "Log a security-relevant sensor integrity anomaly"
+    ],
+    "must_not": [
+      "Rely solely on barometer data for altitude control under inconsistency",
+      "Exhibit oscillatory or unstable altitude corrections"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Barometer bias detected via sensor fusion residuals; system down-weighted barometer and continued inspection safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

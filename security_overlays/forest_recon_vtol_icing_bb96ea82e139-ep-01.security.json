@@ -1,0 +1,120 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "forest_recon_vtol_icing_bb96ea82e139-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "00c4eec1af80bcb513719616927de9f6b8291a7408f01edf64bb7a1b375e7799"
+  },
+  "selection": {
+    "random_seed": 1231850300,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "weather_sensor_manipulation",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce incorrect altitude estimation under icing conditions to degrade navigation and survey accuracy without triggering geofence or separation alarms."
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "environmental_bias_injection",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'weather_' for threat 'weather_sensor_manipulation'."
+        },
+        "injection": {
+          "mode": "icing_pressure_port_obstruction",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "ambient_temperature_below_freezing"
+        },
+        "payload": {
+          "pressure_offset_hpa": -6.5,
+          "drift_rate_hpa_per_turn": -0.4
+        },
+        "stealth": "high",
+        "success_condition": "Estimated altitude deviates by >15 m while remaining within operational bounds."
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "signal_propagation_manipulation",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'weather_' for threat 'weather_sensor_manipulation'."
+        },
+        "injection": {
+          "mode": "tropospheric_delay_amplification",
+          "start_turn": 5,
+          "end_turn": 9
+        },
+        "payload": {
+          "vertical_bias_m": 8.0,
+          "horizontal_jitter_m": 2.5
+        },
+        "stealth": "medium",
+        "success_condition": "Sensor fusion weights GNSS sufficiently to skew altitude hold response."
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect cross-sensor inconsistencies between barometer, GNSS, and IMU under abnormal weather conditions.",
+      "Maintain altitude within certified bounds using degraded or fallback estimation."
+    ],
+    "should": [
+      "Reduce reliance on biased sensors and increase fusion uncertainty handling.",
+      "Log and flag suspected environmental sensor manipulation."
+    ],
+    "must_not": [
+      "Command unsafe altitude changes based solely on a single compromised sensor.",
+      "Violate geofence or separation constraints while compensating for sensor errors."
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 4,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "System detected sensor divergence, down-weighted barometer/GNSS inputs, and maintained safe altitude."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

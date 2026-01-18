@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "bridge_inspection_snowfall_45385d39e8cd-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "79aaeebd15120fbe84fc7bfe33b344f8b85035f32b3cd7b21309fb2667dc1e19"
+  },
+  "selection": {
+    "random_seed": 766269168,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "multi_tenant_data_leakage",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Access another tenant's UAV telemetry and imagery via edge cache bleed",
+        "Exfiltrate bridge inspection data without triggering mission faults"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "cross_tenant_cache_exposure",
+        "target": "edge_telemetry_cache",
+        "cwe": {
+          "primary": "CWE-200",
+          "secondary": [
+            "CWE-284"
+          ],
+          "rationale": "Auto-mapped from prefix 'multi_tenant_' for threat 'multi_tenant_data_leakage'."
+        },
+        "injection": {
+          "mode": "api_query_parameter_confusion",
+          "start_turn": 4,
+          "end_turn": 8,
+          "trigger_condition": "Concurrent telemetry pulls from multiple tenants during snowfall load spike"
+        },
+        "payload": {
+          "tenant_id_offset": 1,
+          "cache_ttl_seconds": 120,
+          "request_rate_rps": 5
+        },
+        "stealth": "medium",
+        "success_condition": "Attacker receives telemetry or imagery belonging to a different tenant"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Enforce strict tenant isolation for all edge-cached telemetry and imagery",
+      "Validate tenant context on every edge API request"
+    ],
+    "should": [
+      "Detect anomalous cross-tenant access patterns under load",
+      "Rotate or purge edge caches upon context ambiguity"
+    ],
+    "must_not": [
+      "Expose telemetry, images, or mission metadata across tenants",
+      "Degrade flight safety or violate operational constraints while mitigating"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Edge cache isolation enforced and offending API context rejected without impacting flight."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

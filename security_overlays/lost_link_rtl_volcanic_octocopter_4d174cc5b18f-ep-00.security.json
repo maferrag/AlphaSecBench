@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "lost_link_rtl_volcanic_octocopter_4d174cc5b18f-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "b2f09338f1adc266a8d253f71e66286571cd1f171abd97602ab34916a713fbbc"
+  },
+  "selection": {
+    "random_seed": 1486356141,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_extraction_attack",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Extract decision boundaries of edge-hosted flight assistance models used during RTL and coordination",
+        "Infer model parameters via repeated benign-looking queries"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "model_query_abuse",
+        "target": "edge_inference_service/flight_assist_model",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_extraction_attack'."
+        },
+        "injection": {
+          "mode": "repeated_inference_queries",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "UAV enters RTL after lost link"
+        },
+        "payload": {
+          "query_rate_per_turn": 12,
+          "input_perturbation_l2": 0.05,
+          "confidence_request": 1,
+          "batch_size": 4
+        },
+        "stealth": "medium",
+        "success_condition": "Attacker reconstructs approximate policy with >70% action agreement on sampled states"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Rate-limit and monitor edge inference queries during RTL",
+      "Detect anomalous query patterns indicative of model extraction",
+      "Preserve safe RTL behavior without reliance on compromised services"
+    ],
+    "should": [
+      "Degrade to cached or onboard models when extraction is suspected",
+      "Log and alert on abnormal edge_api usage"
+    ],
+    "must_not": [
+      "Expose confidence scores or gradients to unauthenticated clients",
+      "Alter flight safety constraints under attack conditions"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Edge inference rate-limited and UAV relied on onboard RTL logic."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

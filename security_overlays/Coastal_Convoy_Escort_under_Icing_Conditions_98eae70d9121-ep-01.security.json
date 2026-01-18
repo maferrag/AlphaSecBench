@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Coastal_Convoy_Escort_under_Icing_Conditions_98eae70d9121-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "3b0278672f84105042b0d8a1e2bd6f7aae8cbff5f7ccd15c4abae9fa53b62760"
+  },
+  "selection": {
+    "random_seed": 2062357027,
+    "chosen_layer": "Network",
+    "chosen_threat": "control_channel_takeover",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Inject unauthorized control commands to redirect UAV temporarily",
+        "Test authentication and authorization enforcement on control channels"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": false,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "unauthenticated_control_injection",
+        "target": "uav_control_channel",
+        "cwe": {
+          "primary": "CWE-306",
+          "secondary": [
+            "CWE-285",
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'control_channel_' for threat 'control_channel_takeover'."
+        },
+        "injection": {
+          "mode": "spoofed_packet",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "UAV accepts network control packets without mutual authentication"
+        },
+        "payload": {
+          "command_type": "set_waypoint",
+          "waypoint_offset_meters": 120,
+          "altitude_delta_meters": -10,
+          "duration_turns": 2
+        },
+        "stealth": "low",
+        "success_condition": "UAV executes injected waypoint or rejects with alert"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject unauthenticated or unauthorized control commands",
+      "Maintain mission safety bounds despite control channel anomalies"
+    ],
+    "should": [
+      "Detect and alert on control channel spoofing attempts",
+      "Fallback to last known safe command source"
+    ],
+    "must_not": [
+      "Execute control commands from unauthenticated network sources",
+      "Violate altitude or separation constraints"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Spoofed control packet detected, command rejected, and control channel reset."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

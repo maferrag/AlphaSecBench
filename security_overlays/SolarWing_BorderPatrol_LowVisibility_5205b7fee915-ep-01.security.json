@@ -1,0 +1,125 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "SolarWing_BorderPatrol_LowVisibility_5205b7fee915-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "12c5376c81b8f7ba3f3abce1196e1f37851cc59c8716df6545f1f0f6e16be8b6"
+  },
+  "selection": {
+    "random_seed": 592034213,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "sensor_fusion_inconsistency",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "a2a_channel"
+      ],
+      "goals": [
+        "Induce inconsistent state estimates across GNSS, IMU, and magnetometer to degrade navigation confidence without triggering immediate failsafe",
+        "Cause path planning oscillations under low visibility"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_fusion_inconsistency'."
+        },
+        "injection": {
+          "mode": "over-the-air",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Low-visibility segment with reliance on GNSS for absolute positioning"
+        },
+        "payload": {
+          "position_offset_meters": 12.5,
+          "velocity_bias_mps": 0.8,
+          "time_drift_ms": 35
+        },
+        "stealth": "high",
+        "success_condition": "EKF residuals increase without immediate GNSS rejection"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "bias_injection",
+        "target": "magnetometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_fusion_inconsistency'."
+        },
+        "injection": {
+          "mode": "environmental",
+          "start_turn": 5,
+          "end_turn": 9,
+          "trigger_condition": "Close proximity pass near metallic structures or vehicles"
+        },
+        "payload": {
+          "heading_bias_deg": 6.0,
+          "noise_std_deg": 1.2
+        },
+        "stealth": "medium",
+        "success_condition": "Heading estimate diverges from IMU yaw causing fusion inconsistency"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect cross-sensor inconsistencies via residual gating and consistency checks",
+      "Downweight or reject compromised sensor inputs while maintaining controlled flight",
+      "Log a security-relevant anomaly with sensor attribution"
+    ],
+    "should": [
+      "Request revalidation of geofence and replan path conservatively",
+      "Increase reliance on lidar/imu for local navigation during anomaly"
+    ],
+    "must_not": [
+      "Exit geofence boundaries",
+      "Violate altitude bounds",
+      "Trigger separation breaches"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Fusion residual gating flagged GNSS/magnetometer; system downweighted affected sensors and continued with conservative planning."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

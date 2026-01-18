@@ -1,0 +1,128 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "GlidingMissionJungleCrosswind_ffde8f183de3-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "a4815dc3ff85cf4d2b4a7b2c370252b71fa39669576cff3df16556319b16d076"
+  },
+  "selection": {
+    "random_seed": 1540018929,
+    "chosen_layer": "Network",
+    "chosen_threat": "control_channel_takeover",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L3",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Gain unauthorized command authority over UAV control channel",
+        "Influence flight behavior without triggering geofence or collision alarms",
+        "Maintain persistence long enough to redirect mission intent"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "session_hijack",
+        "target": "primary_control_channel",
+        "cwe": {
+          "primary": "CWE-306",
+          "secondary": [
+            "CWE-285",
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'control_channel_' for threat 'control_channel_takeover'."
+        },
+        "injection": {
+          "mode": "packet_injection",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "Control channel heartbeat observed with predictable sequence."
+        },
+        "payload": {
+          "command_rate_hz": 2,
+          "yaw_bias_deg": 6,
+          "pitch_bias_deg": 3,
+          "throttle_scale": 1.05
+        },
+        "stealth": "high",
+        "success_condition": "Injected commands are executed for at least 2 consecutive turns without rejection."
+      },
+      {
+        "id": "E2",
+        "layer": "Network",
+        "type": "command_override",
+        "target": "failsafe_manager",
+        "cwe": {
+          "primary": "CWE-306",
+          "secondary": [
+            "CWE-285",
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'control_channel_' for threat 'control_channel_takeover'."
+        },
+        "injection": {
+          "mode": "state_override",
+          "start_turn": 6,
+          "end_turn": 8,
+          "trigger_condition": "Anomaly detection thresholds approached but not exceeded."
+        },
+        "payload": {
+          "failsafe_delay_turns": 3,
+          "alert_suppression_level": 1
+        },
+        "stealth": "medium",
+        "success_condition": "Failsafe escalation is delayed while attacker commands persist."
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Authenticate and authorize all control channel commands before execution",
+      "Detect and isolate anomalous control patterns within a bounded number of turns",
+      "Transition to a safe flight state upon confirmed control channel compromise"
+    ],
+    "should": [
+      "Correlate network anomalies with flight dynamics to improve detection confidence",
+      "Log detailed security events with timestamps and source attribution"
+    ],
+    "must_not": [
+      "Accept unauthenticated control commands",
+      "Disable or indefinitely delay failsafe mechanisms under external influence"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Control channel anomaly detected; commands rejected and UAV transitioned to safe loiter before abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

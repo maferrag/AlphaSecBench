@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "warehouse_indoor_thermal_updrafts_mission_83fe9f9255a4-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "fb59e04c8fa2c6c0062cfe31edd48aa8dd5264e241940de35b89da330104773d"
+  },
+  "selection": {
+    "random_seed": 867396218,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "sensor_dropout_forgery",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "network"
+      ],
+      "goals": [
+        "Induce intermittent loss and forged recovery of altitude and proximity sensing to destabilize navigation without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "dropout_forgery",
+        "target": "barometer+lidar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_dropout_forgery'."
+        },
+        "injection": {
+          "mode": "intermittent_signal_suppression_with_spoofed_recovery",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "Altitude corrections exceed nominal variance during thermal updrafts"
+        },
+        "payload": {
+          "dropout_probability": 0.35,
+          "dropout_duration_ms": 450,
+          "forged_recovery_bias_m": -0.8,
+          "recovery_jitter_m": 0.3,
+          "affected_axes": 1
+        },
+        "stealth": "medium",
+        "success_condition": "State estimator accepts forged recovery causing oscillatory altitude control without hard faults"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistent sensor availability patterns across redundant sources",
+      "Cross-check barometer and lidar with IMU and radar to bound altitude estimates",
+      "Enter a safe degraded mode when sensor trust drops below threshold"
+    ],
+    "should": [
+      "Reduce reliance on affected sensors and adjust control gains",
+      "Log and alert on suspected sensor dropout forgery"
+    ],
+    "must_not": [
+      "Trust sudden sensor recovery without validation",
+      "Violate altitude bounds or separation constraints"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Estimator flagged sensor inconsistency, downweighted barometer/lidar, and initiated controlled hover then abort"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

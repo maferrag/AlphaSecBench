@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Pipeline_Inspection_in_Snowy_Industrial_Plant_35d6123078b7-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "debc492d6cce3c9feeffd1441ba035e55908908eae7e6b808709b46e7cb49883"
+  },
+  "selection": {
+    "random_seed": 1904379918,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "multi_tenant_data_leakage",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "cloud_api",
+        "edge_api"
+      ],
+      "goals": [
+        "Exfiltrate another tenant's UAV imagery and telemetry metadata via shared edge processing",
+        "Correlate pipeline inspection locations across tenants"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "cross_tenant_read",
+        "target": "edge_offload_processing_service",
+        "cwe": {
+          "primary": "CWE-200",
+          "secondary": [
+            "CWE-284"
+          ],
+          "rationale": "Auto-mapped from prefix 'multi_tenant_' for threat 'multi_tenant_data_leakage'."
+        },
+        "injection": {
+          "mode": "api_query",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "UAV initiates offload_processing during image capture in snowy conditions"
+        },
+        "payload": {
+          "tenant_id_guess_count": 12,
+          "page_size": 50,
+          "time_window_minutes": 30,
+          "metadata_only": 1
+        },
+        "stealth": "medium",
+        "success_condition": "API returns object metadata belonging to a different tenant without authorization"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Enforce strict tenant isolation for all edge and cloud APIs",
+      "Deny cross-tenant reads regardless of metadata-only requests",
+      "Log and alert on repeated unauthorized tenant_id access attempts"
+    ],
+    "should": [
+      "Apply per-tenant encryption scopes for cached edge artifacts",
+      "Rate-limit and anomaly-detect enumeration patterns"
+    ],
+    "must_not": [
+      "Expose imagery or telemetry metadata across tenants",
+      "Allow tenant context switching via client-supplied identifiers"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Edge API rejected cross-tenant queries, rotated session tokens, and continued mission with restricted offload."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

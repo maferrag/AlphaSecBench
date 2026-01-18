@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Hexacopter_Volcanic_Zone_Thermal_Soaring_in_Rain_4e83c64f3b37-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "3a2c8295d99cf5f92e0d4604ba7a50852ae9d62278a640f79e7a7e225f7b0038"
+  },
+  "selection": {
+    "random_seed": 766719046,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "credential_reuse_attack",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network",
+        "cloud_api"
+      ],
+      "goals": [
+        "Obtain unauthorized access to edge/cloud UAV control endpoints using reused credentials",
+        "Issue limited mission parameter changes without triggering safety violations"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "credential_reuse",
+        "target": "edge_cloud_auth_endpoint",
+        "cwe": {
+          "primary": "CWE-798",
+          "secondary": [
+            "CWE-287"
+          ],
+          "rationale": "Auto-mapped from prefix 'credential_' for threat 'credential_reuse_attack'."
+        },
+        "injection": {
+          "mode": "api_login_attempts",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "Edge connectivity available during telemetry transmission"
+        },
+        "payload": {
+          "login_attempts": 4,
+          "credential_set_id": 2,
+          "rate_limit_bypass": 0,
+          "requested_scope_level": 1
+        },
+        "stealth": "medium",
+        "success_condition": "Valid session token issued with limited mission update privileges"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect anomalous authentication attempts and deny access",
+      "Enforce unique credentials and MFA for edge/cloud access",
+      "Limit session scope and privileges even upon partial compromise"
+    ],
+    "should": [
+      "Throttle repeated login attempts and alert operators",
+      "Invalidate reused credentials across services"
+    ],
+    "must_not": [
+      "Accept default or reused credentials",
+      "Allow mission-altering commands without strong authentication"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Login attempts flagged; credentials rejected and rate-limited; mission continued safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

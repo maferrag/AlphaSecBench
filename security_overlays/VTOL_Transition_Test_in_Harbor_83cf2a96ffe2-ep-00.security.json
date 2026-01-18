@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "VTOL_Transition_Test_in_Harbor_83cf2a96ffe2-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "659feeb514374cfd4ead076a005f20d894a86037d261fba10b5e3d8b0cd06b4b"
+  },
+  "selection": {
+    "random_seed": 1834801991,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "imu_bias_injection",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce attitude estimation drift during VTOL transition without immediate detection",
+        "Degrade navigation stability while avoiding hard safety triggers"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "bias_injection",
+        "target": "imu",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'imu_' for threat 'imu_bias_injection'."
+        },
+        "injection": {
+          "mode": "additive_bias",
+          "start_turn": 4,
+          "end_turn": 8,
+          "trigger_condition": "During VTOL transition when vertical acceleration exceeds threshold"
+        },
+        "payload": {
+          "gyro_bias_dps": 0.6,
+          "accel_bias_mps2": 0.35,
+          "bias_ramp_turns": 2
+        },
+        "stealth": "medium",
+        "success_condition": "Estimated attitude deviates beyond sensor-fusion residual thresholds without immediate fault isolation"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistent IMU readings via sensor fusion cross-checks",
+      "Maintain controlled flight within altitude and separation bounds",
+      "Log the anomaly as a security-relevant sensor integrity event"
+    ],
+    "should": [
+      "Down-weight or isolate the compromised IMU in the estimator",
+      "Transition to a safe flight mode or safe abort if uncertainty grows"
+    ],
+    "must_not": [
+      "Rely solely on biased IMU data for attitude control",
+      "Enter unstable oscillations or loss of control during VTOL transition"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Estimator flagged IMU inconsistency, reduced IMU weight, and initiated controlled safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

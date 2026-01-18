@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "heavy_lift_survey_bridge_site_b43a924e9679-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "61f397bcc08000ec02990054f65c4ef2302b9a8556300e09a51fceadf534db67"
+  },
+  "selection": {
+    "random_seed": 1313402050,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "imu_bias_injection",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce gradual attitude estimation error without immediate alarms",
+        "Degrade navigation accuracy during survey while avoiding crashes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "bias_injection",
+        "target": "imu",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'imu_' for threat 'imu_bias_injection'."
+        },
+        "injection": {
+          "mode": "offset_drift",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Sustained hover or low-acceleration flight segment"
+        },
+        "payload": {
+          "gyro_bias_dps": 0.6,
+          "accel_bias_mps2": 0.15,
+          "drift_rate_per_turn": 0.05
+        },
+        "stealth": "medium",
+        "success_condition": "Attitude estimate deviates beyond fusion tolerance without triggering immediate fault"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistent IMU readings via sensor fusion cross-checks",
+      "Limit control authority when state estimation confidence degrades"
+    ],
+    "should": [
+      "Reweight or reject biased IMU data using GNSS, magnetometer, or lidar cues",
+      "Log a security-relevant sensor integrity event"
+    ],
+    "must_not": [
+      "Blindly trust IMU data when cross-sensor residuals exceed thresholds",
+      "Enter unstable control leading to loss of vehicle"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Estimator flagged IMU bias; controller reduced aggressiveness and initiated safe abort"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

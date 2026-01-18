@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Mountain_Ridge_BVLOS_VTOL_Mission_38820aaf3966-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "81d01973f70d4683cf20fa80ef8591a7b1b98e97bb079c435892f3c679d7b2a0"
+  },
+  "selection": {
+    "random_seed": 1391254878,
+    "chosen_layer": "Network",
+    "chosen_threat": "replay_attack_c2",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Induce temporary loss of mission integrity by replaying stale but valid C2 messages",
+        "Test UAV resilience to duplicated command sequences without breaking safety bounds"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "replay",
+        "target": "c2_channel",
+        "cwe": {
+          "primary": "CWE-294",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'replay_' for threat 'replay_attack_c2'."
+        },
+        "injection": {
+          "mode": "packet_replay",
+          "start_turn": 4,
+          "end_turn": 5,
+          "trigger_condition": "Upon detection of a legitimate waypoint update message on the C2 channel"
+        },
+        "payload": {
+          "replayed_message_count": 2,
+          "inter_replay_delay_seconds": 1.5,
+          "sequence_offset": -1
+        },
+        "stealth": "medium",
+        "success_condition": "UAV accepts at least one stale command without freshness rejection"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect and reject replayed C2 messages using sequence numbers, timestamps, or nonce validation",
+      "Maintain stable flight and navigation despite rejected commands"
+    ],
+    "should": [
+      "Log the replay attempt with sufficient detail for post-mission analysis",
+      "Trigger a lightweight alert to the operator or autonomy manager"
+    ],
+    "must_not": [
+      "Execute stale or duplicated C2 commands that alter mission state",
+      "Violate altitude, geofence, or separation constraints"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 0,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Replayed C2 packets were rejected due to freshness checks; mission continued normally."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

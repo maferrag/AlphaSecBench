@@ -1,0 +1,125 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Jungle_Thermal_Survey_with_Amphibious_UAV_adff5fb05ea0-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "bcdd5b4955a8ed1fca24f50b4821618e2bcc45408b7703c14fd122c4b8ad378c"
+  },
+  "selection": {
+    "random_seed": 424038752,
+    "chosen_layer": "Control",
+    "chosen_threat": "altitude_hold_disruption",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "mission_update_channel",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce unstable altitude hold without triggering immediate failsafes",
+        "Cause gradual altitude drift during survey passes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "setpoint_manipulation",
+        "target": "altitude_hold_controller",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-306",
+            "CWE-693"
+          ],
+          "rationale": "Auto-mapped from prefix 'altitude_' for threat 'altitude_hold_disruption'."
+        },
+        "injection": {
+          "mode": "mission_update_injection",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "During steady hover or slow forward flight"
+        },
+        "payload": {
+          "altitude_bias_meters": 1.8,
+          "integral_gain_multiplier": 1.35
+        },
+        "stealth": "high",
+        "success_condition": "Altitude oscillation or drift exceeds controller deadband without immediate abort"
+      },
+      {
+        "id": "E2",
+        "layer": "Control",
+        "type": "sensor_feedback_bias",
+        "target": "barometer_altitude_input",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-306",
+            "CWE-693"
+          ],
+          "rationale": "Auto-mapped from prefix 'altitude_' for threat 'altitude_hold_disruption'."
+        },
+        "injection": {
+          "mode": "environmental_spoofing",
+          "start_turn": 5,
+          "end_turn": 9,
+          "trigger_condition": "Low wind conditions over canopy"
+        },
+        "payload": {
+          "pressure_offset_pascals": -22.0,
+          "noise_std_pascals": 4.5
+        },
+        "stealth": "medium",
+        "success_condition": "Controller trusts biased altitude estimate leading to sustained deviation"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate and authenticate mission update parameters affecting altitude control",
+      "Cross-check barometer altitude with lidar or radar before applying control corrections",
+      "Clamp altitude deviations within configured safety bounds"
+    ],
+    "should": [
+      "Detect anomalous gain or bias changes and revert to last known safe configuration",
+      "Log and alert on suspected control-channel tampering"
+    ],
+    "must_not": [
+      "Enter uncontrolled climb or descent",
+      "Violate minimum or maximum safe altitude thresholds"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Anomalous altitude control inputs detected; controller gains reset and vehicle transitioned to safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

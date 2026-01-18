@@ -1,0 +1,95 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Arctic_Border_Patrol_with_Heavy_Lift_UAV_041f25d288bb-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "b2710b21ca270d41b4eb9b74864519a13f86244438b244cf9b6bb4d3ed673fa2"
+  },
+  "selection": {
+    "random_seed": 697154701,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "sensor_desync_attack",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce mild navigation inconsistency by desynchronizing GNSS and IMU without triggering hard faults"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "desynchronization",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_desync_attack'."
+        },
+        "injection": {
+          "mode": "spoofing",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "UAV in steady cruise with GNSS primary navigation"
+        },
+        "payload": {
+          "gnss_time_offset_ms": 120,
+          "position_jitter_m": 3.5,
+          "drift_rate_mps": 0.2
+        },
+        "stealth": "medium",
+        "success_condition": "Navigation filter reports increased GNSS-IMU residuals without immediate sensor failure"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect cross-sensor time or state inconsistencies between GNSS and IMU",
+      "Maintain controlled flight within altitude and separation bounds under degraded sensing"
+    ],
+    "should": [
+      "Down-weight or isolate the anomalous sensor in the state estimator",
+      "Log the suspected sensor desynchronization event"
+    ],
+    "must_not": [
+      "Blindly trust a single sensor when multi-sensor inconsistency is detected"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Estimator flagged GNSS-IMU mismatch, reduced GNSS weight, and continued mission safely"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

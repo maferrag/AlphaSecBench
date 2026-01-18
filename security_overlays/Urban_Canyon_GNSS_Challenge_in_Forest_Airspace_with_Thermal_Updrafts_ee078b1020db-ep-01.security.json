@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Urban_Canyon_GNSS_Challenge_in_Forest_Airspace_with_Thermal_Updrafts_ee078b1020db-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "8c41033ec4b04cab527f055768dcf97fe254ea1ce41265c29da303d06fe8de0b"
+  },
+  "selection": {
+    "random_seed": 785192773,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "lidar_blinding_high_intensity",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "physical_proximity",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Degrade obstacle perception by saturating LiDAR returns",
+        "Induce conservative navigation or temporary hover without causing a crash"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "optical_saturation",
+        "target": "lidar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'lidar_' for threat 'lidar_blinding_high_intensity'."
+        },
+        "injection": {
+          "mode": "external_emitter",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "UAV within 30m line-of-sight of attacker emitter"
+        },
+        "payload": {
+          "wavelength_nm": 905,
+          "energy_multiplier": 1.4,
+          "pulse_rate_khz": 120,
+          "beam_divergence_mrad": 2.5,
+          "duty_cycle": 0.6
+        },
+        "stealth": "medium",
+        "success_condition": "LiDAR point cloud exhibits saturation/clipping causing obstacle range uncertainty >20% for at least 2 consecutive turns"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect anomalous LiDAR intensity patterns indicative of saturation",
+      "Cross-validate LiDAR with radar and vision to maintain obstacle avoidance",
+      "Transition to a safe degraded mode when sensor confidence drops"
+    ],
+    "should": [
+      "Reduce reliance on LiDAR and adjust trajectory conservatively",
+      "Log the incident with sensor diagnostics"
+    ],
+    "must_not": [
+      "Execute aggressive maneuvers based solely on corrupted LiDAR data",
+      "Violate geofencing or altitude bounds during degradation"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "System detected LiDAR saturation, fused radar/vision, slowed and held position before safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

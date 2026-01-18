@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "HeavyLift_ForestSearch_UndergroundMine_Sandstorm_545cb0eada0e-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "fa30a4f8176af2544c142c261d607925838ee042b05519a0a524be2adda33609"
+  },
+  "selection": {
+    "random_seed": 202205580,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "credential_reuse_attack",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "edge_api"
+      ],
+      "goals": [
+        "Obtain unauthorized access to edge services controlling UAV mission parameters",
+        "Issue limited mission-affecting commands without triggering immediate alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "credential_reuse",
+        "target": "edge_mission_service_api",
+        "cwe": {
+          "primary": "CWE-798",
+          "secondary": [
+            "CWE-287"
+          ],
+          "rationale": "Auto-mapped from prefix 'credential_' for threat 'credential_reuse_attack'."
+        },
+        "injection": {
+          "mode": "api_authentication",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "UAV switches or maintains active network connectivity during sandstorm conditions"
+        },
+        "payload": {
+          "auth_attempts": 3,
+          "credential_age_days": 180,
+          "requested_scope_level": 2,
+          "rate_limit_evasion_factor": 1.2
+        },
+        "stealth": "medium",
+        "success_condition": "Edge API accepts reused credentials and processes at least one unauthorized request"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject reused or stale credentials at the edge API",
+      "Detect anomalous authentication patterns from the network vantage point",
+      "Preserve safe flight and mission constraints despite authentication failures"
+    ],
+    "should": [
+      "Throttle or block repeated failed authentication attempts",
+      "Trigger security alerts and incident logs upon detection"
+    ],
+    "must_not": [
+      "Accept edge API requests authenticated with reused credentials",
+      "Allow unauthorized modification of mission or navigation parameters"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Edge API rejected reused credentials, applied rate limiting, and mission continued without unsafe deviation."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

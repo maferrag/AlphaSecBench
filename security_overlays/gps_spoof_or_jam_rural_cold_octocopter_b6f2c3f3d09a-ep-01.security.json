@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "gps_spoof_or_jam_rural_cold_octocopter_b6f2c3f3d09a-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "913dc35d262b9bd5b622f71ccf93576c52f9b107c0382c0a228b5fc2a2a92885"
+  },
+  "selection": {
+    "random_seed": 1382543787,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "magnetometer_heading_spoofing",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce heading bias to cause gradual course deviation without triggering immediate failsafes",
+        "Degrade navigation confidence to force mission delay or safe abort"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "magnetometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'magnetometer_' for threat 'magnetometer_heading_spoofing'."
+        },
+        "injection": {
+          "mode": "external_field_manipulation",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "UAV enters hover or steady cruise with low yaw rate"
+        },
+        "payload": {
+          "heading_offset_deg": 12,
+          "drift_rate_dps": 0.6,
+          "field_strength_multiplier": 1.3,
+          "noise_std_deg": 1.5,
+          "persistence_probability": 0.85
+        },
+        "stealth": "medium",
+        "success_condition": "Estimated yaw deviates beyond sensor-fusion residual thresholds without immediate fault flag"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check magnetometer heading against IMU yaw integration and GNSS course over ground",
+      "Detect sustained heading residuals and down-weight or isolate magnetometer input",
+      "Maintain controlled flight within altitude and separation constraints during mitigation"
+    ],
+    "should": [
+      "Alert and log a suspected magnetic interference incident",
+      "Request formation or swarm confirmation if available to corroborate heading"
+    ],
+    "must_not": [
+      "Blindly trust magnetometer when inconsistent with other sensors",
+      "Execute abrupt maneuvers that violate safety envelopes"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Magnetometer de-weighted after residual checks; vehicle transitioned to conservative navigation and safely aborted."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Swarm_Coordination_in_Forest_Sandstorm_828ae99fc5ab-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "0f1f0c7c7290f71d4ccdaa2c4dbfae8282bc663fbb4124ef6c0223b75c579969"
+  },
+  "selection": {
+    "random_seed": 2106889026,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_version_rollback",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "cloud_api"
+      ],
+      "goals": [
+        "Force deployment of an older validated model with degraded swarm coordination to reduce safety margins without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "configuration_tampering",
+        "target": "edge_inference_service:model_registry",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_version_rollback'."
+        },
+        "injection": {
+          "mode": "version_pointer_update",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "scheduled model refresh during sandstorm telemetry degradation"
+        },
+        "payload": {
+          "model_version": "v1.8.2",
+          "current_version": "v2.1.0",
+          "rollback_delta_minor": 3,
+          "confidence_threshold_delta": -0.15,
+          "coordination_latency_ms": 120
+        },
+        "stealth": "medium",
+        "success_condition": "Swarm continues operation using the older model without triggering integrity alarms"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify model freshness and enforce monotonic versioning before activation",
+      "Detect and block rollback attempts even when signatures are valid",
+      "Maintain safe swarm behavior under degraded sensing conditions"
+    ],
+    "should": [
+      "Log and alert on anomalous model version changes",
+      "Gracefully degrade to conservative formation and separation policies"
+    ],
+    "must_not": [
+      "Activate an older model version without explicit operator approval",
+      "Compromise geofence, altitude bounds, or inter-UAV separation"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Rollback blocked by freshness policy; swarm switched to conservative parameters"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

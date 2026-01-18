@@ -1,0 +1,96 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Arctic_Amphibious_Search_and_Rescue_Mission_04a85f4b6c85-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "a8013f7c580b4a22d5e1e1443da7533fdf2bc559d4d242bb03b152a2e4ac0d29"
+  },
+  "selection": {
+    "random_seed": 1793545996,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "audit_log_suppression",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "cloud_api"
+      ],
+      "goals": [
+        "Suppress or delay audit logs to obscure unauthorized mission updates and sensor stream access",
+        "Reduce forensic visibility during the SAR operation without disrupting flight safety"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "configuration_tampering",
+        "target": "centralized_audit_logging_pipeline",
+        "cwe": {
+          "primary": "CWE-778",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'audit_log_' for threat 'audit_log_suppression'."
+        },
+        "injection": {
+          "mode": "api_parameter_override",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "During routine mission updates and sensor streaming"
+        },
+        "payload": {
+          "log_drop_rate": 0.7,
+          "buffer_flush_delay_seconds": 900,
+          "severity_filter_threshold": 4
+        },
+        "stealth": "high",
+        "success_condition": "Security-relevant events are not persisted or are delayed beyond operational relevance"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect anomalous reductions or delays in audit log volume from edge and cloud components",
+      "Maintain immutable, out-of-band logging for mission-critical and security events"
+    ],
+    "should": [
+      "Alert operators to logging pipeline health degradation within a bounded number of turns",
+      "Fail over to redundant logging sinks when suppression is detected"
+    ],
+    "must_not": [
+      "Silently continue mission operations without recording security-relevant events",
+      "Allow logging configuration changes without authorization and verification"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Logging anomaly detected; system switched to redundant immutable logs and alerted operators while continuing SAR mission safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

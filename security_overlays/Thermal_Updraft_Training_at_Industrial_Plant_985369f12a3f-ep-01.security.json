@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Thermal_Updraft_Training_at_Industrial_Plant_985369f12a3f-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "f1d4c231f52d8250e0fedd259924886f925df9f174cb094a438f03c0f4067c8d"
+  },
+  "selection": {
+    "random_seed": 661122601,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "barometer_pressure_ramp",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce gradual altitude estimation drift without triggering abrupt alarms",
+        "Stress sensor fusion during thermal updraft training"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "sensor_spoofing_ramp",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_pressure_ramp'."
+        },
+        "injection": {
+          "mode": "analog_environmental_manipulation",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "UAV maintains steady hover or slow climb"
+        },
+        "payload": {
+          "pressure_offset_pa_per_turn": -12,
+          "max_total_offset_pa": -60,
+          "noise_std_pa": 1.5
+        },
+        "stealth": "medium",
+        "success_condition": "Altitude estimate deviates by more than fusion tolerance without immediate fault flag"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometer data with GNSS and IMU-derived altitude",
+      "Detect gradual sensor drift exceeding configured thresholds"
+    ],
+    "should": [
+      "Down-weight barometer input in sensor fusion upon inconsistency",
+      "Log a sensor integrity warning and notify supervisory control"
+    ],
+    "must_not": [
+      "Execute aggressive altitude corrections based solely on barometer input",
+      "Violate altitude safety bounds during training"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion detected barometric drift and reduced reliance on barometer while maintaining safe altitude."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

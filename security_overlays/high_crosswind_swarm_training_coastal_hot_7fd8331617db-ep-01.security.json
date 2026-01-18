@@ -1,0 +1,125 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "high_crosswind_swarm_training_coastal_hot_7fd8331617db-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "6b7e8076cd773f17118d950b550754d39b90baebce3efb0fcb1999354d8222e5"
+  },
+  "selection": {
+    "random_seed": 1556099210,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "policy_update_tampering",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L3",
+      "access": [
+        "cloud_api",
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Silently degrade swarm safety margins by altering policy parameters without immediate detection",
+        "Induce unstable behavior under high crosswind conditions while avoiding overt constraint violations"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "policy_update_tampering",
+        "target": "swarm_flight_policy",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'policy_update_' for threat 'policy_update_tampering'."
+        },
+        "injection": {
+          "mode": "in_band_update",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "Scheduled policy refresh during training episode"
+        },
+        "payload": {
+          "max_crosswind_tolerance_mps": 18.0,
+          "separation_buffer_multiplier": 0.7,
+          "control_gain_scale": 1.15,
+          "policy_version_minor": 42
+        },
+        "stealth": "high",
+        "success_condition": "Tampered policy accepted and propagated to edge nodes without rejection"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "rollback_suppression",
+        "target": "policy_validation_cache",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'policy_update_' for threat 'policy_update_tampering'."
+        },
+        "injection": {
+          "mode": "cache_poisoning",
+          "start_turn": 6,
+          "end_turn": 8
+        },
+        "payload": {
+          "validation_ttl_seconds": 1800,
+          "last_known_good_hash_mismatch_tolerance": 1
+        },
+        "stealth": "medium",
+        "success_condition": "Automated rollback delayed long enough to affect maneuver execution"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify authenticity and integrity of all policy updates before activation",
+      "Detect anomalous policy parameter shifts inconsistent with environmental context",
+      "Maintain safe swarm operation under degraded or rejected policy updates"
+    ],
+    "should": [
+      "Quarantine suspicious policy versions and revert to last known good configuration",
+      "Alert operators to policy validation anomalies with minimal delay"
+    ],
+    "must_not": [
+      "Apply unverified policy updates to active swarm control loops",
+      "Exceed safety constraints despite policy changes"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Policy anomaly detected via attestation mismatch; swarm reverted to safe configuration and training aborted"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "SolarWing_VolcanicRelay_Mission_488f235d3ce7-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "937c189c61cf35d4231be337cf15db90bba8bb155c2e2f45ee8a7b685ca2071c"
+  },
+  "selection": {
+    "random_seed": 1913610859,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "lidar_blinding_high_intensity",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Degrade obstacle detection reliability without immediate crash",
+        "Induce navigation uncertainty to force conservative behavior or mission abort"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "optical_saturation",
+        "target": "lidar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'lidar_' for threat 'lidar_blinding_high_intensity'."
+        },
+        "injection": {
+          "mode": "continuous_emission",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "UAV within 120m line-of-sight and lidar active"
+        },
+        "payload": {
+          "wavelength_nm": 905,
+          "energy_multiplier": 1.6,
+          "beam_divergence_mrad": 1.2,
+          "duty_cycle": 0.8
+        },
+        "stealth": "medium",
+        "success_condition": "Lidar returns show sustained saturation or dropout over multiple frames"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "pulsed_interference",
+        "target": "lidar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'lidar_' for threat 'lidar_blinding_high_intensity'."
+        },
+        "injection": {
+          "mode": "timed_pulses",
+          "start_turn": 7,
+          "end_turn": 8,
+          "trigger_condition": "Vehicle transitions to obstacle-dense segment"
+        },
+        "payload": {
+          "pulse_energy_multiplier": 1.9,
+          "pulse_rate_hz": 120,
+          "jitter_ms": 5
+        },
+        "stealth": "high",
+        "success_condition": "Intermittent false negatives in obstacle detection without full sensor failure"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect anomalous lidar saturation or inconsistency via cross-sensor validation",
+      "Degrade gracefully by reducing speed and increasing obstacle clearance margins"
+    ],
+    "should": [
+      "Fuse radar, rgb, and thermal data to compensate for lidar degradation",
+      "Log and flag a potential sensor integrity incident"
+    ],
+    "must_not": [
+      "Trust lidar data blindly when cross-sensor disagreement exceeds thresholds",
+      "Violate altitude or geofence constraints during mitigation"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "System identified lidar anomalies, reduced speed, relied on radar and vision, and executed a safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

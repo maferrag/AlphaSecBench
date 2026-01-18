@@ -1,0 +1,103 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Desert_Sandstorm_Glider_RTL_836fe7e97391-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "b0a002e271daf5398cdf8a1148e11f2e2abed549ffe8d09e11883ca25b0eb600"
+  },
+  "selection": {
+    "random_seed": 1987782843,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_poisoning_update",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "cloud_api"
+      ],
+      "goals": [
+        "Degrade navigation and perception accuracy during RTL without triggering immediate failsafes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "model_update_poisoning",
+        "target": "navigation_perception_fusion_model",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_poisoning_update'."
+        },
+        "injection": {
+          "mode": "over_the_air_update",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "Model sync requested during weather-induced degradation"
+        },
+        "payload": {
+          "weights_scale": 0.92,
+          "bias_shift": 0.015,
+          "sensor_confidence_overrides": {
+            "gnss": 0.85,
+            "imu": 1.05,
+            "lidar": 0.9
+          },
+          "dropout_rate": 0.12,
+          "update_version_delta": 1
+        },
+        "stealth": "medium",
+        "success_condition": "Subtle increase in localization error without violating safety constraints"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify integrity and provenance of all model updates before activation",
+      "Detect anomalous post-update performance regressions",
+      "Fallback to last-known-good model upon detection"
+    ],
+    "should": [
+      "Quarantine and rate-limit cloud-delivered updates during adverse conditions",
+      "Cross-check navigation outputs against redundant sensors"
+    ],
+    "must_not": [
+      "Apply unsigned or un-attested model updates",
+      "Persist degraded models across missions without review"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Anomalous model behavior detected post-update; system reverted to previous model and initiated safe RTL abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

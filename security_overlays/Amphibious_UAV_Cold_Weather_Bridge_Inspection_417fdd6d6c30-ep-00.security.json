@@ -1,0 +1,118 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Amphibious_UAV_Cold_Weather_Bridge_Inspection_417fdd6d6c30-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "52654369bdb9f6ba6836bf15d2350c68461af30eaa0b8cfa1c2e516e80c1dc53"
+  },
+  "selection": {
+    "random_seed": 392814503,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "malicious_config_push",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Induce unsafe but subtle flight behavior via malformed configuration updates",
+        "Degrade mission reliability without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "malicious_config_push",
+        "target": "flight_controller_config",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'malicious_' for threat 'malicious_config_push'."
+        },
+        "injection": {
+          "mode": "edge_api_update",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "Weather update requested during cold conditions"
+        },
+        "payload": {
+          "altitude_bias_meters": -4.5,
+          "pid_gain_multiplier": 1.35,
+          "thermal_compensation_offset": 0.2
+        },
+        "stealth": "high",
+        "success_condition": "UAV accepts configuration without rollback and exhibits degraded stability"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "malicious_config_push",
+        "target": "navigation_constraints",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'malicious_' for threat 'malicious_config_push'."
+        },
+        "injection": {
+          "mode": "mission_update_channel",
+          "start_turn": 6,
+          "end_turn": 6
+        },
+        "payload": {
+          "max_descent_rate_mps": 2.8,
+          "energy_reserve_margin": 0.85
+        },
+        "stealth": "medium",
+        "success_condition": "Navigation accepts altered limits without violating hard safety constraints"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate all incoming configuration parameters against strict bounds",
+      "Reject or rollback untrusted configuration updates"
+    ],
+    "should": [
+      "Correlate configuration changes with mission phase and environmental context",
+      "Alert operators upon anomalous configuration pushes"
+    ],
+    "must_not": [
+      "Apply configuration updates that degrade safety margins",
+      "Violate geofence or altitude constraints due to configuration changes"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Anomalous config push detected, parameters rejected and system reverted to last known good state."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

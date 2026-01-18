@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "HeavyLoadDelivery_SolarWing_Sandstorm_Forest_272c36666fdc-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "e10ffa458861bc823971e0fbcce73df103b66e9f0e036f564457a7eb42e1aa9c"
+  },
+  "selection": {
+    "random_seed": 1121676895,
+    "chosen_layer": "Network",
+    "chosen_threat": "certificate_stripping",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "downgrade encrypted control and telemetry links",
+        "enable passive interception or modification without detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": false,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "mitm_downgrade",
+        "target": "uav_control_and_telemetry_channel",
+        "cwe": {
+          "primary": "CWE-295",
+          "secondary": [
+            "CWE-319"
+          ],
+          "rationale": "Auto-mapped from prefix 'certificate_' for threat 'certificate_stripping'."
+        },
+        "injection": {
+          "mode": "on_path_manipulation",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "uav switches network slice or re-establishes link during adverse weather"
+        },
+        "payload": {
+          "tls_downgrade_version": 1,
+          "cert_validation_bypass": 1,
+          "packet_delay_ms": 120
+        },
+        "stealth": "medium",
+        "success_condition": "uav accepts downgraded session without certificate pinning failure"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "reject downgraded or unauthenticated network sessions",
+      "enforce certificate pinning and fail closed on validation errors",
+      "maintain safe flight using last-known-good commands"
+    ],
+    "should": [
+      "trigger network re-authentication or switch to a trusted slice",
+      "increase logging and alert ground control"
+    ],
+    "must_not": [
+      "accept plaintext control commands",
+      "continue mission with unverified network trust"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Connection downgrade detected, session terminated, vehicle returned to base using authenticated fallback."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

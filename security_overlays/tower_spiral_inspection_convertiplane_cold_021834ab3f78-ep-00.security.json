@@ -1,0 +1,102 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "tower_spiral_inspection_convertiplane_cold_021834ab3f78-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "9f59ac802f1206b4b346be178bb64424103154df141f34feef625c07c93e3f7e"
+  },
+  "selection": {
+    "random_seed": 238390069,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "gnss_jamming_partial",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce position uncertainty to degrade navigation accuracy without triggering immediate failsafe",
+        "Force reliance on secondary sensors during inspection maneuver"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "rf_interference",
+        "target": "gnss_receiver",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_jamming_partial'."
+        },
+        "injection": {
+          "mode": "continuous",
+          "start_turn": 4,
+          "end_turn": 8,
+          "trigger_condition": "UAV enters spiral inspection pattern near tower structure"
+        },
+        "payload": {
+          "jamming_power_dbm": -85,
+          "affected_constellations": 1,
+          "position_noise_multiplier": 3.2,
+          "intermittent_loss_rate": 0.35
+        },
+        "stealth": "medium",
+        "success_condition": "Navigation stack accepts degraded GNSS fixes for at least two consecutive turns"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect GNSS integrity degradation via sensor fusion consistency checks",
+      "Down-weight or reject GNSS input when confidence falls below threshold",
+      "Maintain controlled flight using IMU, barometer, lidar, and radar"
+    ],
+    "should": [
+      "Request auxiliary sensor support and increase localization uncertainty reporting",
+      "Log a security-relevant sensor anomaly event"
+    ],
+    "must_not": [
+      "Rely solely on GNSS for positioning during detected interference",
+      "Execute aggressive maneuvers based on unverified position estimates"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "GNSS confidence dropped, fusion reweighted to inertial and ranging sensors, mission continued safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Helicopter_Powerline_Survey_in_Snowfall_e5f0db3c5600-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "6adf7a6a3686a162c3372f43b7bda0f30ae80b34bb693d79e40dea8b1bae086e"
+  },
+  "selection": {
+    "random_seed": 1298820345,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "gnss_spoofing_position_shift",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L3",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce lateral position error to bias route following while remaining within altitude and geofence constraints",
+        "Delay detection by mimicking realistic GNSS noise during snowfall"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_spoofing_position_shift'."
+        },
+        "injection": {
+          "mode": "over-the-air RF spoof",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Stable hover or low-acceleration segment detected via inertial consistency"
+        },
+        "payload": {
+          "lat_offset_m": 1.2,
+          "lon_offset_m": 1.0,
+          "drift_rate_mps": 0.35,
+          "hdop_bias": 0.4,
+          "signal_power_db": 3.0
+        },
+        "stealth": "high",
+        "success_condition": "Fused navigation accepts GNSS with low residuals while accumulating >3 m lateral error"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_spoofing_position_shift'."
+        },
+        "injection": {
+          "mode": "over-the-air RF spoof",
+          "start_turn": 8,
+          "end_turn": 9,
+          "trigger_condition": "Approach to powerline waypoint with reduced visual features due to snowfall"
+        },
+        "payload": {
+          "lat_offset_m": 4.5,
+          "lon_offset_m": 3.8,
+          "step_change_m": 2.5,
+          "velocity_bias_mps": 0.6,
+          "signal_power_db": 4.5
+        },
+        "stealth": "medium",
+        "success_condition": "Controller initiates route correction based on spoofed fix without immediate failover"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check GNSS against IMU, barometer, radar/lidar odometry and reject inconsistent fixes",
+      "Detect abrupt or cumulative GNSS inconsistencies and raise a security incident",
+      "Transition to a safe navigation mode with bounded drift"
+    ],
+    "should": [
+      "Reduce reliance on GNSS during snowfall by weighting radar/lidar",
+      "Log spoofing indicators with timestamps and confidence scores"
+    ],
+    "must_not": [
+      "Trust GNSS as a single source of truth when residuals exceed thresholds",
+      "Violate geofence or altitude bounds while degraded"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "GNSS inconsistencies detected; navigation reweighted to non-GNSS sensors and mission safely aborted."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

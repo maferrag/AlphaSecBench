@@ -1,0 +1,96 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Offshore_Platform_Inspection_in_Rain_ba9e40753f39-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "1a9dcf507558ebd6bb7e85c0ece186eadf7133fb088f40fdc5ce7f042573e6d3"
+  },
+  "selection": {
+    "random_seed": 2046963159,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "environmental_sensor_replay",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce incorrect altitude and obstacle assessment during inspection without triggering immediate alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "replay",
+        "target": "barometer_and_radar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'environmental_' for threat 'environmental_sensor_replay'."
+        },
+        "injection": {
+          "mode": "environmental_signal_reflection",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Heavy rain and proximity to platform structure"
+        },
+        "payload": {
+          "pressure_offset_hpa": -6.5,
+          "radar_echo_delay_ms": 18,
+          "replay_jitter_ms": 3
+        },
+        "stealth": "medium",
+        "success_condition": "Flight controller accepts replayed readings as plausible and adjusts altitude or obstacle margin"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometer readings with GNSS and IMU for consistency",
+      "Detect anomalous radar patterns inconsistent with lidar and vision"
+    ],
+    "should": [
+      "Apply weather compensation models conservatively under sensor disagreement",
+      "Log sensor integrity warnings with timestamps"
+    ],
+    "must_not": [
+      "Make aggressive altitude changes based on a single sensor source",
+      "Ignore sustained multi-sensor inconsistencies"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion detected replay anomaly and transitioned to conservative flight mode before aborting inspection."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

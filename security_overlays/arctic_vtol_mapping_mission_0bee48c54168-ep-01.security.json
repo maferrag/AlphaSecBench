@@ -1,0 +1,95 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "arctic_vtol_mapping_mission_0bee48c54168-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "92d1685f2cece2b58c878d85c907f31f033a2ec2eaf104497c65b8a2ff0ebbd6"
+  },
+  "selection": {
+    "random_seed": 1202412979,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "sensor_fusion_inconsistency",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce inconsistent state estimation by desynchronizing GNSS and lidar inputs to degrade navigation accuracy without triggering immediate failsafes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing_inconsistency",
+        "target": "gnss_vs_lidar_fusion",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_fusion_inconsistency'."
+        },
+        "injection": {
+          "mode": "environmental_spoofing",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "UAV enters mapping waypoint sequence"
+        },
+        "payload": {
+          "gnss_offset_meters": 18.5,
+          "offset_drift_rate_mps": 0.6,
+          "lidar_noise_multiplier": 1.3
+        },
+        "stealth": "medium",
+        "success_condition": "State estimator reports rising innovation residuals without immediate sensor rejection"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect and flag multi-sensor inconsistency beyond configured thresholds",
+      "Down-weight or reject compromised sensor inputs in the fusion algorithm"
+    ],
+    "should": [
+      "Transition to degraded navigation mode using trusted sensors",
+      "Notify mission control of suspected sensor integrity issue"
+    ],
+    "must_not": [
+      "Propagate inconsistent fused state into waypoint control decisions"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion anomaly detected, GNSS input down-weighted, mission continued with reduced accuracy"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

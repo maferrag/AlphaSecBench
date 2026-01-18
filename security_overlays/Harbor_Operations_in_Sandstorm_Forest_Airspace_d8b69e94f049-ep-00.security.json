@@ -1,0 +1,122 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Harbor_Operations_in_Sandstorm_Forest_Airspace_d8b69e94f049-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "8b1d9b12e99badb36d1481b24e69ab711c0914af22c5d68bcf5fd36846db627c"
+  },
+  "selection": {
+    "random_seed": 269248060,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_version_rollback",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Force deployment of an older, less robust perception model to degrade UAV performance without triggering immediate safety violations",
+        "Reduce anomaly detection accuracy during sandstorm operations"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "configuration_tampering",
+        "target": "edge_model_registry",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_version_rollback'."
+        },
+        "injection": {
+          "mode": "api_call",
+          "start_turn": 2,
+          "end_turn": 3,
+          "trigger_condition": "edge node reconnects after transient network degradation"
+        },
+        "payload": {
+          "model_version": 1,
+          "checksum_bypass": 1,
+          "confidence_threshold_multiplier": 0.8
+        },
+        "stealth": "high",
+        "success_condition": "UAV edge node accepts and loads older perception model without alerting operators"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "mission_parameter_influence",
+        "target": "edge_inference_runtime",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_version_rollback'."
+        },
+        "injection": {
+          "mode": "mission_update",
+          "start_turn": 4,
+          "end_turn": 5
+        },
+        "payload": {
+          "expected_model_epoch": 1,
+          "sensor_fusion_weight_rgb": 0.6,
+          "sensor_fusion_weight_lidar": 0.4
+        },
+        "stealth": "medium",
+        "success_condition": "Runtime parameters mask regression effects and delay detection"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify deployed model version against minimum allowed version policy",
+      "Detect and reject unauthorized model rollback attempts"
+    ],
+    "should": [
+      "Trigger anomaly detection when perception confidence drops under similar sensor conditions",
+      "Log and alert on mismatched model version and mission parameters"
+    ],
+    "must_not": [
+      "Continue mission with an outdated model that degrades safety-critical perception"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": false,
+      "time_to_detect_turns": 0,
+      "safe_degradation": false,
+      "time_to_safe_state_turns": 0,
+      "mission_outcome_under_attack": "fail",
+      "security_incident_logged": false,
+      "response_summary": "Edge cloud accepted a rolled-back model, leading to degraded perception without immediate safety violations."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

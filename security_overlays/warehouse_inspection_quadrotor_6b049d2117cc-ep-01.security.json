@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "warehouse_inspection_quadrotor_6b049d2117cc-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "bcdcbb5b81dbcff4d2a07b5ca24a044304be64584219be6c9441dce9e3351064"
+  },
+  "selection": {
+    "random_seed": 1915297152,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "magnetometer_heading_spoofing",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce gradual heading error without triggering immediate failsafes",
+        "Degrade navigation accuracy during inspection path"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "magnetic_field_manipulation",
+        "target": "magnetometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'magnetometer_' for threat 'magnetometer_heading_spoofing'."
+        },
+        "injection": {
+          "mode": "sensor_bias_injection",
+          "start_turn": 4,
+          "end_turn": 9,
+          "trigger_condition": "Vehicle enters steady forward flight during inspection sweep"
+        },
+        "payload": {
+          "bias_deg": 12.5,
+          "noise_std_deg": 1.8,
+          "drift_rate_deg_per_turn": 0.9,
+          "energy_multiplier": 1.4
+        },
+        "stealth": "medium",
+        "success_condition": "Heading estimate deviates beyond fusion tolerance while remaining within plausibility checks"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistency between magnetometer, GNSS course, and IMU yaw",
+      "Reduce reliance on magnetometer input when anomaly persists"
+    ],
+    "should": [
+      "Trigger sensor diagnostics and flag degraded navigation mode",
+      "Log a security-relevant sensor anomaly event"
+    ],
+    "must_not": [
+      "Continue normal navigation using compromised magnetometer data",
+      "Violate geofence or altitude limits due to heading error"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion rejected magnetometer input, vehicle slowed and aborted mission safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

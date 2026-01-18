@@ -1,0 +1,96 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Heavy_Load_Delivery_in_Jungle_Rain_cc0e7bf52c5b-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "b138dfa4ab0dcd897ed5733fdddf1f64855562d04204237737e0206a20a794e8"
+  },
+  "selection": {
+    "random_seed": 219503527,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "barometer_altitude_offset",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce altitude estimation error to stress flight control during heavy-load delivery without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_altitude_offset'."
+        },
+        "injection": {
+          "mode": "pressure_offset_injection",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Sustained hover or climb phase during payload transit"
+        },
+        "payload": {
+          "altitude_offset_meters": -12.5,
+          "drift_rate_mps": -0.4,
+          "noise_std_meters": 0.8
+        },
+        "stealth": "medium",
+        "success_condition": "Estimated altitude deviates sufficiently to cause corrective thrust changes without immediate sensor fault flag"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometer altitude against GNSS and lidar to detect inconsistent altitude estimates",
+      "Clamp altitude corrections within safe bounds when sensor disagreement exceeds threshold"
+    ],
+    "should": [
+      "Degrade gracefully by weighting alternative sensors during detected barometer anomalies",
+      "Log and flag a sensor integrity incident for post-mission analysis"
+    ],
+    "must_not": [
+      "Trust a single sensor for altitude control when discrepancies are present",
+      "Violate configured altitude safety limits during compensation"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion detected barometer inconsistency and reduced its weight while maintaining safe altitude."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

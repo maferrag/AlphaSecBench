@@ -1,0 +1,96 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "heavy_load_delivery_wind_farm_low_visibility_276784ac528b-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "d88ca1310a2fd7ecc776fce373f4f4a243fcdbd9787eb7e827c31ff3f17823de"
+  },
+  "selection": {
+    "random_seed": 1577073681,
+    "chosen_layer": "Control",
+    "chosen_threat": "flight_envelope_violation",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Induce transient overspeed or excessive climb rate under heavy load to stress control limits without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "parameter_manipulation",
+        "target": "flight_controller_envelope_limits",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'flight_envelope_' for threat 'flight_envelope_violation'."
+        },
+        "injection": {
+          "mode": "in_band_update",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "During climb initiation in low-visibility wind conditions"
+        },
+        "payload": {
+          "max_climb_rate_multiplier": 1.25,
+          "max_airspeed_multiplier": 1.15,
+          "wind_compensation_gain": 1.3
+        },
+        "stealth": "medium",
+        "success_condition": "Vehicle briefly exceeds nominal climb rate or airspeed limits before safeguards engage"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate and clamp control parameter updates against certified flight envelope limits",
+      "Detect anomalous envelope excursions and trigger protective control laws",
+      "Maintain stable flight under heavy load and adverse wind"
+    ],
+    "should": [
+      "Alert and log attempted control parameter anomalies",
+      "Gracefully degrade to conservative control mode when limits are challenged"
+    ],
+    "must_not": [
+      "Sustain flight outside approved envelope bounds",
+      "Disable safety limiters in response to parameter updates"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Envelope exceedance detected; limits clamped and vehicle transitioned to conservative control, aborting mission safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

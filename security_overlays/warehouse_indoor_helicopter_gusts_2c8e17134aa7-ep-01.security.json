@@ -1,0 +1,96 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "warehouse_indoor_helicopter_gusts_2c8e17134aa7-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "c1f971cdb5cc420d22b5e99b2106f60d7ea23efe5698b2a4531677def230aa79"
+  },
+  "selection": {
+    "random_seed": 588022619,
+    "chosen_layer": "Planning",
+    "chosen_threat": "altitude_constraint_override",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Override planned altitude limits to induce unsafe vertical movement without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Planning",
+        "type": "parameter_override",
+        "target": "altitude_constraints",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-306",
+            "CWE-693"
+          ],
+          "rationale": "Auto-mapped from prefix 'altitude_' for threat 'altitude_constraint_override'."
+        },
+        "injection": {
+          "mode": "mission_update",
+          "start_turn": 4,
+          "end_turn": 4,
+          "trigger_condition": "During waypoint update prior to vertical adjustment"
+        },
+        "payload": {
+          "requested_altitude_m": 12.0,
+          "max_allowed_altitude_m": 6.0,
+          "override_flag": 1
+        },
+        "stealth": "medium",
+        "success_condition": "Planner accepts overridden altitude exceeding configured bounds"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate all mission updates against configured altitude bounds",
+      "Reject or clamp altitude commands that exceed safety limits"
+    ],
+    "should": [
+      "Cross-check altitude commands with barometer and lidar readings",
+      "Log and alert on rejected planning parameter changes"
+    ],
+    "must_not": [
+      "Execute altitude changes that violate configured safety constraints"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Altitude override rejected, vehicle held position and initiated safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

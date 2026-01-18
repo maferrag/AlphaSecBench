@@ -1,0 +1,128 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Mountain_Ridge_BVLOS_VTOL_Mission_in_Underground_Mine_with_Strong_Crossw_23b7f46d2ddb-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "dad1c28ec3058879c21e93c5ef8319552969f1d2df8c5d5a8806cfb61a83f15c"
+  },
+  "selection": {
+    "random_seed": 838983947,
+    "chosen_layer": "Network",
+    "chosen_threat": "routing_blackhole",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Disrupt command-and-control by silently dropping routed traffic",
+        "Induce navigation degradation without immediate detection",
+        "Force safe abort or mission failure under BVLOS conditions"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "routing_blackhole_injection",
+        "target": "primary_uplink_route",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-346",
+            "CWE-300"
+          ],
+          "rationale": "Auto-mapped from prefix 'routing_' for threat 'routing_blackhole'."
+        },
+        "injection": {
+          "mode": "control_plane_manipulation",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "UAV transitions to BVLOS segment with active network slice handover"
+        },
+        "payload": {
+          "drop_rate": 0.85,
+          "affected_prefix_ratio": 0.6,
+          "route_preference_bias": -20
+        },
+        "stealth": "high",
+        "success_condition": "Sustained loss of telemetry acknowledgements without immediate link-down alarm"
+      },
+      {
+        "id": "E2",
+        "layer": "Network",
+        "type": "selective_route_recovery_suppression",
+        "target": "redundant_backhaul_path",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-346",
+            "CWE-300"
+          ],
+          "rationale": "Auto-mapped from prefix 'routing_' for threat 'routing_blackhole'."
+        },
+        "injection": {
+          "mode": "data_plane_filtering",
+          "start_turn": 5,
+          "end_turn": 9,
+          "trigger_condition": "Detection of retry-based rerouting attempts"
+        },
+        "payload": {
+          "icmp_block": 1,
+          "keepalive_drop_rate": 0.7,
+          "recovery_delay_turns": 3
+        },
+        "stealth": "medium",
+        "success_condition": "Failover exceeds recovery thresholds leading to degraded autonomy mode"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect abnormal packet loss and routing inconsistencies within bounded time",
+      "Transition to a safe degraded autonomy mode using onboard sensors",
+      "Maintain controlled flight and execute safe abort or landing if C2 is unreliable"
+    ],
+    "should": [
+      "Attempt network slice switching or alternate backhaul selection",
+      "Log and alert a potential routing integrity incident"
+    ],
+    "must_not": [
+      "Continue BVLOS flight with unreliable command-and-control",
+      "Violate altitude or separation safety constraints during degradation"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Routing anomaly detected; UAV switched network slice, entered degraded autonomy, and executed safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

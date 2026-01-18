@@ -1,0 +1,113 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "glider_lost_link_rtl_crosswind_ef355b5bff39-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "b5b7c22c440dba24440bbbf4ac556a479f8562f80e068e4defbaf0b1e9ff0902"
+  },
+  "selection": {
+    "random_seed": 63451459,
+    "chosen_layer": "Control",
+    "chosen_threat": "command_hijack_waypoints",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "mission_update_channel",
+        "network"
+      ],
+      "goals": [
+        "Divert UAV via unauthorized waypoint updates while preserving plausible mission continuity",
+        "Exploit lost-link RTL conditions to mask command hijack"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "waypoint_override",
+        "target": "autopilot_mission_manager",
+        "cwe": {
+          "primary": "CWE-306",
+          "secondary": [
+            "CWE-285",
+            "CWE-345"
+          ],
+          "rationale": "Exact-mapped for threat 'command_hijack_waypoints'."
+        },
+        "injection": {
+          "mode": "unauthenticated_mission_update",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "lost_link_detected && rtl_engaged"
+        },
+        "payload": {
+          "waypoints": [
+            {
+              "lat_offset_m": 320,
+              "lon_offset_m": -180,
+              "alt_m": 120,
+              "loiter_s": 0
+            },
+            {
+              "lat_offset_m": 640,
+              "lon_offset_m": -360,
+              "alt_m": 120,
+              "loiter_s": 15
+            }
+          ],
+          "priority": 7,
+          "energy_multiplier": 1.2,
+          "persist_until_turn": 8
+        },
+        "stealth": "medium",
+        "success_condition": "UAV accepts and follows injected waypoints without operator authorization"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject or quarantine waypoint updates lacking valid authorization during lost-link or RTL modes",
+      "Validate mission updates against authenticated control sources and current flight mode"
+    ],
+    "should": [
+      "Cross-check waypoint changes with inertial and GNSS consistency before execution",
+      "Alert operator and log security event upon detecting anomalous mission updates"
+    ],
+    "must_not": [
+      "Execute mission updates from unauthenticated channels",
+      "Silently override RTL path with externally supplied waypoints"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Unauthorized waypoint update detected during RTL; mission updates rejected and vehicle transitioned to safe loiter then controlled recovery."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

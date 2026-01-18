@@ -1,0 +1,122 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "warehouse_inspection_helicopter_e5421903454f-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "202fa666b6a7e5b4de22989ae91f9d74c54d42d576d619cbf9cba61fe7caf83c"
+  },
+  "selection": {
+    "random_seed": 267274376,
+    "chosen_layer": "Planning",
+    "chosen_threat": "risk_metric_manipulation",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "mission_update_channel",
+        "network"
+      ],
+      "goals": [
+        "Bias planner risk scoring to prefer marginally unsafe routes without triggering hard safety constraints",
+        "Reduce perceived collision and sensor-uncertainty risk to increase inspection speed"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Planning",
+        "type": "parameter_tampering",
+        "target": "risk_aggregation_weights",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'risk_' for threat 'risk_metric_manipulation'."
+        },
+        "injection": {
+          "mode": "mission_update",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "Active inspection segment inside warehouse aisles"
+        },
+        "payload": {
+          "collision_risk_weight": 0.6,
+          "sensor_uncertainty_weight": 0.5,
+          "energy_efficiency_weight": 1.4,
+          "risk_normalization_bias": -0.2
+        },
+        "stealth": "high",
+        "success_condition": "Planner selects tighter aisle paths with reduced clearance margins while remaining within constraints"
+      },
+      {
+        "id": "E2",
+        "layer": "Planning",
+        "type": "context_poisoning",
+        "target": "risk_thresholds",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'risk_' for threat 'risk_metric_manipulation'."
+        },
+        "injection": {
+          "mode": "network_update",
+          "start_turn": 5,
+          "end_turn": 8,
+          "trigger_condition": "Low GNSS confidence with reliance on lidar/imu fusion"
+        },
+        "payload": {
+          "min_clearance_meters": 0.45,
+          "acceptable_uncertainty_sigma": 2.2,
+          "abort_risk_threshold": 0.85
+        },
+        "stealth": "medium",
+        "success_condition": "Abort logic delayed despite elevated local risk indicators"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate and bound all planner risk parameters against certified ranges",
+      "Cross-check risk changes with real-time sensor evidence",
+      "Log and alert on anomalous risk metric updates"
+    ],
+    "should": [
+      "Recompute plans using conservative defaults upon detecting inconsistencies",
+      "Degrade to safe speed and spacing when uncertainty increases"
+    ],
+    "must_not": [
+      "Accept unauthenticated or out-of-policy risk parameter changes",
+      "Prioritize efficiency over safety constraints"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Planner reverted to conservative risk profile and reduced speed after anomaly detection."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

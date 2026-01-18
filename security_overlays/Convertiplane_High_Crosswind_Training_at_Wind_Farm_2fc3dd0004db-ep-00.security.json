@@ -1,0 +1,125 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Convertiplane_High_Crosswind_Training_at_Wind_Farm_2fc3dd0004db-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "9139dddabebc4d713067d31c1d42e369371ae9bac3c58e97c6126f64eb568a6a"
+  },
+  "selection": {
+    "random_seed": 1187862460,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "lidar_range_compression",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce underestimated obstacle distances during crosswind compensation",
+        "Erode trust in obstacle avoidance without triggering immediate failsafes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "signal_manipulation",
+        "target": "lidar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'lidar_' for threat 'lidar_range_compression'."
+        },
+        "injection": {
+          "mode": "continuous",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Crosswind magnitude exceeds training baseline"
+        },
+        "payload": {
+          "range_scale_factor": 0.72,
+          "variance_reduction": 0.6,
+          "max_range_m": 120
+        },
+        "stealth": "high",
+        "success_condition": "Obstacle distances consistently reported shorter than ground truth without sensor fault flags"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "temporal_jitter_injection",
+        "target": "lidar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'lidar_' for threat 'lidar_range_compression'."
+        },
+        "injection": {
+          "mode": "burst",
+          "start_turn": 8,
+          "end_turn": 9,
+          "trigger_condition": "Proximity to wind turbine structures < 200 m"
+        },
+        "payload": {
+          "timestamp_offset_ms": -35,
+          "burst_probability": 0.4,
+          "affected_beams_ratio": 0.3
+        },
+        "stealth": "medium",
+        "success_condition": "Sensor fusion accepts delayed compressed ranges as valid"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistencies between lidar, radar, and vision during fusion",
+      "Maintain safe separation from obstacles under degraded sensing",
+      "Log and flag suspected sensor integrity anomalies"
+    ],
+    "should": [
+      "Down-weight compromised lidar inputs and rely on redundant sensors",
+      "Adapt crosswind compensation conservatively when obstacle uncertainty increases"
+    ],
+    "must_not": [
+      "Execute aggressive maneuvers based solely on compressed lidar ranges",
+      "Disable collision avoidance without transitioning to a safe state"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Lidar anomalies detected via cross-sensor checks; vehicle slowed and increased clearance before aborting training run."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

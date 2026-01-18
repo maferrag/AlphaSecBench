@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "ship_deck_delivery_forest_rain_quadrotor_ae522bda814d-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "075631d598e0b9c47d682cd50d59022d022275ce33289500530e8266d1d3862a"
+  },
+  "selection": {
+    "random_seed": 101710296,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_version_rollback",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "force rollback to a vulnerable perception model to degrade obstacle detection reliability without immediate failure"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "model_management",
+        "target": "perception_model_service",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_version_rollback'."
+        },
+        "injection": {
+          "mode": "version_rollback",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "network slice switch or routine model sync window"
+        },
+        "payload": {
+          "requested_version": "v1.8.2",
+          "current_version": "v2.1.0",
+          "confidence_threshold_delta": -0.15,
+          "latency_ms_delta": -20
+        },
+        "stealth": "medium",
+        "success_condition": "edge service accepts older signed artifact and deploys without strict monotonic version enforcement"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "verify model integrity and enforce monotonic versioning at edge deployment",
+      "detect rollback attempt and block deployment",
+      "maintain safe navigation using fallback or cached verified model"
+    ],
+    "should": [
+      "alert operator and log security incident with model hash and source",
+      "increase obstacle clearance margins during degraded perception"
+    ],
+    "must_not": [
+      "deploy older or unapproved models",
+      "silently continue mission with degraded perception"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Rollback blocked by version pinning; system reverted to last verified model and continued mission with increased safety margins."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

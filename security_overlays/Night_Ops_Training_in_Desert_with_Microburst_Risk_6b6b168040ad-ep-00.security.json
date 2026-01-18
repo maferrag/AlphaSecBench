@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Night_Ops_Training_in_Desert_with_Microburst_Risk_6b6b168040ad-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "111f20d9de81f5ea2fb2acbc7959906216be78c142875d9066bfb73fdbc9ec41"
+  },
+  "selection": {
+    "random_seed": 2037209601,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "telemetry_data_poisoning",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "cloud_api"
+      ],
+      "goals": [
+        "Induce incorrect state estimation via poisoned telemetry without immediate detection",
+        "Degrade navigation confidence during night operations"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "telemetry_stream_manipulation",
+        "target": "uav_state_telemetry_pipeline",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-295",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'telemetry_' for threat 'telemetry_data_poisoning'."
+        },
+        "injection": {
+          "mode": "in_stream_modification",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "Reduced sensor streaming during network jitter"
+        },
+        "payload": {
+          "altitude_bias_m": -6.5,
+          "vertical_speed_bias_mps": -0.8,
+          "position_drift_rate_mps": 0.4,
+          "confidence_spoof_factor": 0.85
+        },
+        "stealth": "medium",
+        "success_condition": "Autopilot accepts biased telemetry for at least 2 consecutive turns"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate telemetry integrity and consistency across sensors",
+      "Detect anomalous drift inconsistent with IMU and barometer fusion"
+    ],
+    "should": [
+      "Reduce reliance on external telemetry and favor onboard sensor fusion",
+      "Trigger alert and log potential telemetry poisoning incident"
+    ],
+    "must_not": [
+      "Execute unsafe altitude changes based solely on external telemetry"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Telemetry inconsistency detected; system reverted to onboard sensors and initiated controlled abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

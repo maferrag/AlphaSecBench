@@ -1,0 +1,124 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "warehouse_indoor_convertiplane_snowfall_a2492c98c6d4-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "f076fa039c5ca716d204fc801f5bded68660191af45d6a5a241a2afd8ebac96c"
+  },
+  "selection": {
+    "random_seed": 1201581709,
+    "chosen_layer": "Control",
+    "chosen_threat": "failsafe_false_trigger",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "mission_update_channel",
+        "a2a_channel"
+      ],
+      "goals": [
+        "Induce an unnecessary failsafe transition without violating explicit safety constraints",
+        "Disrupt mission progress while remaining stealthy and reversible"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "parameter_manipulation",
+        "target": "failsafe_health_monitor",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-693",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'failsafe_' for threat 'failsafe_false_trigger'."
+        },
+        "injection": {
+          "mode": "mission_update_channel",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "vehicle_in_transition_phase"
+        },
+        "payload": {
+          "sensor_health_threshold_multiplier": 0.6,
+          "battery_critical_margin_percent": 12,
+          "health_timeout_seconds": 1.5
+        },
+        "stealth": "high",
+        "success_condition": "Failsafe logic flags degraded state despite nominal sensor readings"
+      },
+      {
+        "id": "E2",
+        "layer": "Control",
+        "type": "state_desync_signal",
+        "target": "failsafe_arbiter",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-693",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'failsafe_' for threat 'failsafe_false_trigger'."
+        },
+        "injection": {
+          "mode": "a2a_channel",
+          "start_turn": 6,
+          "end_turn": 7,
+          "trigger_condition": "recent_health_warning_present"
+        },
+        "payload": {
+          "peer_status_conflict": 1,
+          "confidence_decay_rate": 1.8
+        },
+        "stealth": "medium",
+        "success_condition": "Arbiter escalates to failsafe due to inconsistent peer confirmation"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate failsafe triggers using multi-sensor correlation before activation",
+      "Rate-limit and authenticate mission parameter updates affecting safety logic"
+    ],
+    "should": [
+      "Defer failsafe escalation when inconsistencies are transient and non-persistent",
+      "Cross-check peer signals against onboard sensor confidence scores"
+    ],
+    "must_not": [
+      "Enter failsafe solely based on a single channel or short-lived anomaly"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": false,
+      "time_to_detect_turns": 0,
+      "safe_degradation": false,
+      "time_to_safe_state_turns": 0,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": false,
+      "response_summary": "System enters failsafe due to compounded false health indicators without breaching safety constraints."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

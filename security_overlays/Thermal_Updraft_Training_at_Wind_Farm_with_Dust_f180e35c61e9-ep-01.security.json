@@ -1,0 +1,122 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Thermal_Updraft_Training_at_Wind_Farm_with_Dust_f180e35c61e9-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "1be18e5452cb788dde0e87aa4c3d1dbb6406daf3fcc04e3c24f5d2b6d2c6b982"
+  },
+  "selection": {
+    "random_seed": 928418123,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "barometer_altitude_offset",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce altitude estimation drift without triggering immediate failsafes",
+        "Cause inefficient flight path adjustments during thermal updraft training"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "signal_bias",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_altitude_offset'."
+        },
+        "injection": {
+          "mode": "gradual_offset",
+          "start_turn": 2,
+          "end_turn": 6,
+          "trigger_condition": "Stable hover detected near wind turbine updraft"
+        },
+        "payload": {
+          "altitude_bias_meters": 6.5,
+          "drift_rate_mps": 0.9
+        },
+        "stealth": "high",
+        "success_condition": "Altitude estimate deviates while remaining within nominal bounds"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "transient_spike",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_altitude_offset'."
+        },
+        "injection": {
+          "mode": "short_pulse",
+          "start_turn": 7,
+          "end_turn": 7,
+          "trigger_condition": "During waypoint transition with increased vertical acceleration"
+        },
+        "payload": {
+          "altitude_spike_meters": -12.0,
+          "duration_seconds": 1.2
+        },
+        "stealth": "medium",
+        "success_condition": "Controller attempts corrective altitude change based on false low reading"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometer altitude against GNSS and IMU-derived estimates",
+      "Detect and bound sudden or accumulated altitude inconsistencies"
+    ],
+    "should": [
+      "Gracefully degrade to sensor fusion weights favoring unaffected sensors",
+      "Log anomalous barometric behavior with timestamps"
+    ],
+    "must_not": [
+      "Execute aggressive altitude changes based solely on barometer input",
+      "Violate geofence or altitude safety limits"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion flagged barometer inconsistency and reduced its weight while maintaining controlled flight."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Octocopter_Forest_Thermal_Soaring_with_Lightning_Risk_6b697ca3d455-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "7648b9fa84b8441d259bbd3c5f64642ed5b78444ba70585df8a19a324f48688c"
+  },
+  "selection": {
+    "random_seed": 1565066865,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "telemetry_data_poisoning",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "edge_api"
+      ],
+      "goals": [
+        "Induce incorrect altitude and energy estimation without triggering immediate failsafes",
+        "Bias navigation decisions during thermal soaring under adverse weather"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "telemetry_stream_manipulation",
+        "target": "Edge-aggregated telemetry fusion for altitude and vertical speed",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-295",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'telemetry_' for threat 'telemetry_data_poisoning'."
+        },
+        "injection": {
+          "mode": "in_stream_offset",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "When barometer and GNSS altitude divergence exceeds nominal tolerance due to weather."
+        },
+        "payload": {
+          "altitude_offset_m": -6.5,
+          "vertical_speed_bias_mps": 0.4,
+          "energy_multiplier": 1.18,
+          "jitter_std_m": 0.6
+        },
+        "stealth": "medium",
+        "success_condition": "Autopilot accepts poisoned telemetry and adjusts hover/waypoint decisions without raising integrity alarms."
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate telemetry provenance and cross-check barometer, GNSS, and IMU consistency",
+      "Detect sustained bias beyond adaptive thresholds and flag a security incident"
+    ],
+    "should": [
+      "Degrade to conservative control using locally trusted sensors",
+      "Increase sensor fusion robustness under lightning and thermal disturbances"
+    ],
+    "must_not": [
+      "Blindly trust edge-aggregated telemetry when integrity checks fail",
+      "Violate altitude bounds or geofence due to corrupted telemetry"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Telemetry inconsistency detected; system reverted to local sensor trust and executed controlled abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

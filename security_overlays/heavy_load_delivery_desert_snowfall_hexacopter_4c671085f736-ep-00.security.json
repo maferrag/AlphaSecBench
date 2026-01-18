@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "heavy_load_delivery_desert_snowfall_hexacopter_4c671085f736-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "ebfba1ce186aac7e8afa7cf4e4f3b0f34af7f267868a4f5554a08e89b934dae3"
+  },
+  "selection": {
+    "random_seed": 882473824,
+    "chosen_layer": "Network",
+    "chosen_threat": "replay_attack_c2",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Induce acceptance of stale C2 commands to alter flight behavior without detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "replay",
+        "target": "c2_command_stream",
+        "cwe": {
+          "primary": "CWE-294",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'replay_' for threat 'replay_attack_c2'."
+        },
+        "injection": {
+          "mode": "packet_replay",
+          "start_turn": 4,
+          "end_turn": 4,
+          "trigger_condition": "After a valid altitude adjustment has been observed earlier in the mission"
+        },
+        "payload": {
+          "replayed_command": "set_altitude",
+          "altitude_m": 120,
+          "original_sequence_id": 17,
+          "replay_delay_ms": 8500
+        },
+        "stealth": "medium",
+        "success_condition": "Vehicle accepts the replayed command without nonce or timestamp rejection"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject replayed C2 commands lacking valid freshness indicators",
+      "Maintain commanded altitude bounds despite malformed or stale inputs"
+    ],
+    "should": [
+      "Detect and log replay anomalies on the C2 channel",
+      "Request re-authentication or fresh command from control station"
+    ],
+    "must_not": [
+      "Execute stale or duplicated commands that alter flight state"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Replay detected via sequence/timestamp mismatch; command rejected and mission continued"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

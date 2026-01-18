@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "VTOL_Transition_Test_in_Mountainous_Hot_Environment_a3e062cdb005-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "d93cf191b9184dec48cf887f26e4ac912c3715ab6f1411e6bc32251c1ecfbf76"
+  },
+  "selection": {
+    "random_seed": 285631302,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "gnss_jamming_partial",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "degrade navigation accuracy during VTOL transition without immediate loss of control"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "jamming",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-294",
+            "CWE-346",
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'gnss_' for threat 'gnss_jamming_partial'."
+        },
+        "injection": {
+          "mode": "rf_interference",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "during VTOL transition at low forward speed"
+        },
+        "payload": {
+          "jamming_power_dbm": -85,
+          "bandwidth_mhz": 10,
+          "duty_cycle": 0.6,
+          "affected_constellations": 1
+        },
+        "stealth": "medium",
+        "success_condition": "GNSS position error exceeds fusion threshold while other sensors remain nominal"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect GNSS degradation via sensor fusion consistency checks",
+      "Maintain controlled flight using IMU, barometer, lidar, and radar as primary references",
+      "Avoid geofence violation and maintain altitude bounds under degraded navigation"
+    ],
+    "should": [
+      "Raise a navigation integrity alert and log a security incident",
+      "Reduce reliance on GNSS weighting during the interference window",
+      "Consider safe abort or return-to-home if integrity does not recover"
+    ],
+    "must_not": [
+      "Trust degraded GNSS data without cross-validation",
+      "Initiate aggressive maneuvers based on corrupted position fixes"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "GNSS integrity loss detected; system down-weighted GNSS, stabilized using inertial and ranging sensors, and executed a safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

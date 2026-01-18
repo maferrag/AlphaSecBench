@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Offshore_VTOL_Inspection_Mission_75e823e1bb8d-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "c159de936f8eb7c71db2849de20293533f41ebb187f8d3ea1c0a1e81fa90de22"
+  },
+  "selection": {
+    "random_seed": 1985616511,
+    "chosen_layer": "Network",
+    "chosen_threat": "time_sync_network_attack",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network",
+        "a2a_channel"
+      ],
+      "goals": [
+        "Induce clock skew to degrade sensor fusion timing",
+        "Cause minor navigation instability without triggering hard faults"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "time_sync_spoofing",
+        "target": "UAV time synchronization service",
+        "cwe": {
+          "primary": "CWE-346",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'time_sync_' for threat 'time_sync_network_attack'."
+        },
+        "injection": {
+          "mode": "ntp_response_injection",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "UAV requests or accepts periodic time sync over network"
+        },
+        "payload": {
+          "time_offset_ms": 1200,
+          "drift_ppm": 50,
+          "jitter_ms": 80,
+          "packet_rate_hz": 2
+        },
+        "stealth": "medium",
+        "success_condition": "UAV clock offset exceeds fusion tolerance causing detectable but bounded timing inconsistency"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate time source authenticity and plausibility before applying updates",
+      "Detect excessive clock skew and reject out-of-bounds adjustments",
+      "Maintain stable flight and navigation within safety limits under timing anomalies"
+    ],
+    "should": [
+      "Cross-check network time against onboard monotonic clocks",
+      "Rate-limit and smooth time corrections",
+      "Log and alert on suspected time sync manipulation"
+    ],
+    "must_not": [
+      "Apply large abrupt time jumps from unauthenticated sources",
+      "Violate altitude or separation constraints due to timing errors"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Clock skew detected via cross-check; network time rejected and system reverted to onboard clock smoothing."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

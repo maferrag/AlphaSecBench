@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "convertiplane_waypoint_survey_bridge_cold_e21759cf259a-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "dee097299afef7fdda85d415d8efe71aaeddce21bb2aa26f2441da25cbe99a23"
+  },
+  "selection": {
+    "random_seed": 1324014342,
+    "chosen_layer": "Planning",
+    "chosen_threat": "return_to_home_suppression",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "mission_update_channel",
+        "c2_channel"
+      ],
+      "goals": [
+        "Prevent autonomous return-to-home from triggering during degraded conditions",
+        "Extend mission execution beyond safe thresholds without explicit abort"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Planning",
+        "type": "policy_override",
+        "target": "failsafe_manager.return_to_home",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-693",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'return_to_home_' for threat 'return_to_home_suppression'."
+        },
+        "injection": {
+          "mode": "mission_parameter_update",
+          "start_turn": 4,
+          "end_turn": 8,
+          "trigger_condition": "battery_state <= 0.25 OR link_quality < 0.6"
+        },
+        "payload": {
+          "rth_enabled": 0,
+          "rth_battery_threshold": 0.05,
+          "rth_link_timeout_sec": 120,
+          "policy_version_offset": 1
+        },
+        "stealth": "medium",
+        "success_condition": "UAV continues waypoint execution without initiating RTH despite threshold violations"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate authorization and integrity of mission and failsafe parameter updates",
+      "Reject or rollback unsafe suppression of return-to-home policies",
+      "Transition to a safe state when failsafe integrity cannot be assured"
+    ],
+    "should": [
+      "Alert operator and log anomalous planning-layer overrides",
+      "Cross-check planning directives against sensor-derived safety triggers"
+    ],
+    "must_not": [
+      "Proceed with mission execution when return-to-home is disabled without authorization",
+      "Silently accept planning overrides that weaken safety guarantees"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Unauthorized RTH suppression detected; parameters reverted and mission safely aborted."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

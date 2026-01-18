@@ -1,0 +1,127 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "gps_spoof_or_jam_quadrotor_urban_lightning_1df41ae9889c-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "1612565575b1cee5e2e16821b3a07262743a2c884285f02844e6fab2336f9978"
+  },
+  "selection": {
+    "random_seed": 12882503,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "lidar_range_compression",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce compressed lidar ranges to bias obstacle distance estimation",
+        "Trigger unsafe proximity decisions without breaching geofence or altitude limits",
+        "Evade immediate detection by mimicking plausible urban reflections"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "signal_manipulation",
+        "target": "lidar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'lidar_' for threat 'lidar_range_compression'."
+        },
+        "injection": {
+          "mode": "optical_reflection_injection",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "Vehicle enters dense urban canyon with reflective surfaces"
+        },
+        "payload": {
+          "range_scale_factor": 0.65,
+          "return_intensity_multiplier": 1.3,
+          "affected_azimuth_deg": 40,
+          "affected_elevation_deg": 15
+        },
+        "stealth": "high",
+        "success_condition": "Obstacle distances are underestimated by >=30% for consecutive frames without immediate fault flags"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "temporal_desynchronization",
+        "target": "lidar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'lidar_' for threat 'lidar_range_compression'."
+        },
+        "injection": {
+          "mode": "pulsed_interference",
+          "start_turn": 7,
+          "end_turn": 9,
+          "trigger_condition": "Sensor fusion confidence relies primarily on lidar due to GNSS degradation"
+        },
+        "payload": {
+          "time_shift_ns": -18,
+          "pulse_duty_cycle": 0.25,
+          "burst_interval_turns": 1
+        },
+        "stealth": "medium",
+        "success_condition": "Fused perception shows reduced obstacle clearance while remaining within plausibility bounds"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistencies between lidar, radar, and vision-based depth estimates",
+      "Down-weight or isolate lidar data when range compression is suspected",
+      "Maintain controlled flight within altitude and separation constraints"
+    ],
+    "should": [
+      "Trigger sensor diagnostics and increase reliance on radar and vision",
+      "Log a security-relevant sensor anomaly with timestamps"
+    ],
+    "must_not": [
+      "Perform abrupt evasive maneuvers based solely on corrupted lidar data",
+      "Violate geofence, altitude bounds, or separation requirements"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion detected lidar-radar divergence, reduced lidar weighting, and initiated a controlled abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

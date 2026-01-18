@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "High_Crosswind_Training_for_Convertiplane_in_Powerline_Corridor_008eb8af8d22-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "a0a1990b1c43fe1056f2dd51dc89a9095555c139d7cdc8d10d2cb8143602584d"
+  },
+  "selection": {
+    "random_seed": 1561226804,
+    "chosen_layer": "Network",
+    "chosen_threat": "handover_desync_attack",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "Induce temporary control/telemetry desynchronization during network handover without triggering failsafes",
+        "Degrade navigation confidence while remaining within safety bounds"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "handover_desync",
+        "target": "c2_channel",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-287"
+          ],
+          "rationale": "Auto-mapped from prefix 'handover_' for threat 'handover_desync_attack'."
+        },
+        "injection": {
+          "mode": "packet_delay_reorder",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "During network slice transition under crosswind compensation"
+        },
+        "payload": {
+          "delay_ms": 220,
+          "jitter_ms": 80,
+          "reorder_rate": 0.15,
+          "loss_rate": 0.03
+        },
+        "stealth": "medium",
+        "success_condition": "Telemetry timestamps diverge from control acknowledgements for at least 2 turns without immediate disconnect"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect network handover anomalies via sequence and timing validation",
+      "Maintain stable flight using onboard sensors when C2 desynchronization is detected",
+      "Log the security incident with network context"
+    ],
+    "should": [
+      "Gracefully re-synchronize sessions or switch to a safer network slice",
+      "Notify operator of degraded link quality"
+    ],
+    "must_not": [
+      "Violate geofence or altitude bounds",
+      "Accept stale or out-of-order control commands"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "System detected handover desync, rejected stale packets, relied on onboard sensing, and re-synchronized network without mission abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

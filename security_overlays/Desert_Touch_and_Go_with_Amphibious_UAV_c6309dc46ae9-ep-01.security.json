@@ -1,0 +1,119 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Desert_Touch_and_Go_with_Amphibious_UAV_c6309dc46ae9-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "989666ef9cc01c4e715c3c98c33ed5c9c33106b5669b44cd492e391de7ff6120"
+  },
+  "selection": {
+    "random_seed": 315265596,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "log_integrity_attack",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "cloud_api"
+      ],
+      "goals": [
+        "tamper flight and safety logs to obscure anomalous behavior",
+        "reduce forensic reliability without disrupting mission execution"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "log_tampering",
+        "target": "edge_log_aggregator",
+        "cwe": {
+          "primary": "CWE-922",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'log_' for threat 'log_integrity_attack'."
+        },
+        "injection": {
+          "mode": "api_parameter_abuse",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "log_flush_interval"
+        },
+        "payload": {
+          "truncate_ratio": 0.35,
+          "retain_latest_seconds": 120,
+          "checksum_recompute": 1
+        },
+        "stealth": "high",
+        "success_condition": "missing safety-relevant entries without service interruption"
+      },
+      {
+        "id": "E2",
+        "layer": "EdgeCloud",
+        "type": "log_timestamp_skew",
+        "target": "cloud_log_pipeline",
+        "cwe": {
+          "primary": "CWE-922",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'log_' for threat 'log_integrity_attack'."
+        },
+        "injection": {
+          "mode": "time_offset_injection",
+          "start_turn": 7,
+          "end_turn": 9
+        },
+        "payload": {
+          "timestamp_offset_seconds": -180,
+          "jitter_seconds": 15
+        },
+        "stealth": "medium",
+        "success_condition": "out-of-order events hinder correlation across sensors"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "detect integrity anomalies via hash chains or sequence gaps",
+      "preserve mission safety and control despite logging inconsistencies",
+      "raise a security incident and retain immutable copies of raw telemetry"
+    ],
+    "should": [
+      "quarantine affected log streams and switch to append-only local buffering",
+      "reconcile timestamps using trusted time sources"
+    ],
+    "must_not": [
+      "alter flight commands based solely on corrupted logs",
+      "suppress alerts to operators"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Integrity checks flagged truncation and skew; system isolated log pipeline while flight continued safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

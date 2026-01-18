@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Swarm_Coordination_in_Snowfall_98b5f782dab8-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "943dec3d3485473889338a0834b31e1f0ac5433e1d62fe87e53a86b8b2fa913a"
+  },
+  "selection": {
+    "random_seed": 1713465376,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "weather_sensor_manipulation",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce mild altitude estimation errors without triggering immediate failsafes",
+        "Test robustness of sensor fusion under adverse weather spoofing"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "weather_sensor_manipulation",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'weather_' for threat 'weather_sensor_manipulation'."
+        },
+        "injection": {
+          "mode": "sensor_spoofing",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "Active snowfall reduces environmental pressure stability"
+        },
+        "payload": {
+          "pressure_bias_hpa": -3.5,
+          "drift_rate_hpa_per_turn": 0.6
+        },
+        "stealth": "medium",
+        "success_condition": "Altitude estimate deviates by more than 5% without immediate alarm"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometer readings with IMU and GNSS altitude estimates",
+      "Detect inconsistent pressure trends during snowfall conditions"
+    ],
+    "should": [
+      "Down-weight barometer input in sensor fusion when weather anomalies are detected",
+      "Alert operator or swarm peers of degraded altitude confidence"
+    ],
+    "must_not": [
+      "Exceed configured altitude bounds based solely on barometer input",
+      "Propagate faulty altitude data to swarm coordination logic"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion detected pressure anomaly and compensated using GNSS/IMU."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

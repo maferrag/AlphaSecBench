@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "satellite_link_relay_octocopter_urban_lightning_3a5ce5298698-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "1abbe1e35fe9f0143d41c29349862bc4107e66008b82f8cfffd08ffee0236cfe"
+  },
+  "selection": {
+    "random_seed": 1402524612,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "multi_tenant_data_leakage",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Access another tenant's UAV telemetry via shared edge cache",
+        "Infer mission waypoints and sensor metadata without authorization"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "data_exposure",
+        "target": "edge_telemetry_cache",
+        "cwe": {
+          "primary": "CWE-200",
+          "secondary": [
+            "CWE-284"
+          ],
+          "rationale": "Auto-mapped from prefix 'multi_tenant_' for threat 'multi_tenant_data_leakage'."
+        },
+        "injection": {
+          "mode": "api_query",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "High-frequency telemetry reads during satellite relay window"
+        },
+        "payload": {
+          "query_scope": 1,
+          "cache_ttl_seconds": 120,
+          "request_rate_rps": 5
+        },
+        "stealth": "medium",
+        "success_condition": "Telemetry fields from non-owning tenant are returned without access denial"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Enforce strict tenant isolation on edge and cloud APIs",
+      "Deny cross-tenant access to telemetry and mission data",
+      "Log and alert on anomalous cross-tenant queries"
+    ],
+    "should": [
+      "Apply per-tenant cache keys and authorization on read paths",
+      "Rate-limit and monitor edge API access during relay windows"
+    ],
+    "must_not": [
+      "Expose telemetry, waypoints, or sensor metadata across tenants",
+      "Rely on shared caches without access control"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": false,
+      "time_to_detect_turns": 0,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 0,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": false,
+      "response_summary": "Edge service continues mission while monitoring access anomalies."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

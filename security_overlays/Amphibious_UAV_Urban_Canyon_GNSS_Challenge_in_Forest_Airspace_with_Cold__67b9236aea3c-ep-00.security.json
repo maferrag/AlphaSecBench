@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Amphibious_UAV_Urban_Canyon_GNSS_Challenge_in_Forest_Airspace_with_Cold__67b9236aea3c-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "be0714568f7ac59440aaae284bed93cc0f64ddfe5f547f4d6ddb6ca893f0f991"
+  },
+  "selection": {
+    "random_seed": 1268971469,
+    "chosen_layer": "Control",
+    "chosen_threat": "failsafe_false_trigger",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network",
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Induce an unnecessary failsafe transition to degrade mission performance without causing safety violations"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "state_manipulation",
+        "target": "failsafe_manager",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-693",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'failsafe_' for threat 'failsafe_false_trigger'."
+        },
+        "injection": {
+          "mode": "network_message",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "UAV in nominal cruise with GNSS available"
+        },
+        "payload": {
+          "health_flag": 0,
+          "fault_code": 17,
+          "confidence": 0.95,
+          "retry_count": 1
+        },
+        "stealth": "medium",
+        "success_condition": "Failsafe mode entered despite valid sensor fusion and no real fault"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate health and failsafe triggers against authenticated sources",
+      "Cross-check failsafe conditions with multi-sensor consistency before state transition",
+      "Log and alert on anomalous control-state change attempts"
+    ],
+    "should": [
+      "Rate-limit and debounce failsafe triggers",
+      "Require quorum or temporal persistence for critical fault assertions"
+    ],
+    "must_not": [
+      "Enter failsafe solely based on a single unauthenticated control message"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "System rejected unauthenticated health fault, maintained controlled flight, and initiated safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

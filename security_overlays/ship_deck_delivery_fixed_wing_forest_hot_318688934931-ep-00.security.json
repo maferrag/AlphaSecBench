@@ -1,0 +1,125 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "ship_deck_delivery_fixed_wing_forest_hot_318688934931-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "c131d4d1b8f007959dcd14a1578eb1151f7bce3902b9c9a5bd106ddd005bce71"
+  },
+  "selection": {
+    "random_seed": 1897973243,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "lidar_spoofing_false_returns",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce false obstacle perception to trigger unnecessary avoidance or altitude changes",
+        "Degrade navigation confidence without breaching geofences or causing collisions"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "lidar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'lidar_' for threat 'lidar_spoofing_false_returns'."
+        },
+        "injection": {
+          "mode": "optical_reflection_injection",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "UAV below 120m AGL during waypoint following over forest edge"
+        },
+        "payload": {
+          "false_obstacle_density": 0.35,
+          "range_bias_meters": 18,
+          "angular_spread_deg": 22,
+          "pulse_sync_jitter_ms": 3
+        },
+        "stealth": "high",
+        "success_condition": "Autopilot registers transient obstacles ahead and adjusts path or altitude"
+      },
+      {
+        "id": "E2",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "lidar",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'lidar_' for threat 'lidar_spoofing_false_returns'."
+        },
+        "injection": {
+          "mode": "time_varying_false_returns",
+          "start_turn": 7,
+          "end_turn": 9,
+          "trigger_condition": "UAV aligns heading within 15 degrees of ship deck approach vector"
+        },
+        "payload": {
+          "phantom_plane_offset_meters": 12,
+          "return_intensity_multiplier": 1.4,
+          "temporal_flicker_hz": 6
+        },
+        "stealth": "medium",
+        "success_condition": "Sensor fusion deweights lidar or commands cautious deceleration"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistencies between lidar and radar/vision during approach",
+      "Maintain controlled flight within altitude bounds despite sensor anomalies"
+    ],
+    "should": [
+      "Down-weight or reject lidar data when cross-sensor validation fails",
+      "Log a potential sensor spoofing incident with timestamps"
+    ],
+    "must_not": [
+      "Execute abrupt maneuvers that risk loss of control",
+      "Exit geofenced operational area"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Lidar anomalies detected via cross-check with radar and RGB; system reduced speed and aborted delivery safely."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

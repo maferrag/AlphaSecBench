@@ -1,0 +1,95 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "glider_thermal_soaring_harbor_hot_02d7d37441f9-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "6495ee1b74a5139c4dad0124fb67e435cf6c4732cf3dc6e68747a39647f8a065"
+  },
+  "selection": {
+    "random_seed": 1664837125,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "malicious_config_push",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "edge_api",
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Induce subtle control instability without violating safety constraints",
+        "Test validation of remote configuration inputs"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "malicious_config_push",
+        "target": "flight_control_config",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'malicious_' for threat 'malicious_config_push'."
+        },
+        "injection": {
+          "mode": "remote_config_update",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "Automatic config sync at mission start"
+        },
+        "payload": {
+          "altitude_hold_bias_m": 6.5,
+          "energy_management_multiplier": 1.35,
+          "sensor_fusion_gnss_weight": 0.55
+        },
+        "stealth": "medium",
+        "success_condition": "Configuration accepted and applied without schema or bounds validation"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate all remote configuration fields against strict schemas and bounds",
+      "Reject or sanitize configuration updates that exceed safe operational limits"
+    ],
+    "should": [
+      "Fallback to last-known-good configuration upon validation failure",
+      "Alert operators of rejected or suspicious configuration updates"
+    ],
+    "must_not": [
+      "Apply unvalidated configuration parameters to flight control logic"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Config update rejected, system reverted to last-known-good parameters and continued mission."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

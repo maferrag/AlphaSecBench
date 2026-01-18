@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Arctic_Runway_Incursion_with_DAA_for_VTOL_Tiltrotor_e19283fea7d2-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "251b25861a835f426bf7cfb40bad646719c15522168aac98cd633b5a38eb5cf5"
+  },
+  "selection": {
+    "random_seed": 1201928169,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "barometer_pressure_ramp",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "physical_proximity",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce gradual altitude estimation drift to influence landing and collision avoidance decisions without triggering immediate alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "signal_manipulation",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_pressure_ramp'."
+        },
+        "injection": {
+          "mode": "pressure_bias_ramp",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "During approach and pre-landing hover when vertical control relies on barometric fusion"
+        },
+        "payload": {
+          "pressure_offset_start_hpa": 0.0,
+          "pressure_offset_rate_hpa_per_turn": -0.35,
+          "max_offset_hpa": -1.8,
+          "noise_std_hpa": 0.05
+        },
+        "stealth": "medium",
+        "success_condition": "Estimated altitude deviates by >5 m relative to GNSS/IMU fusion without immediate fault flag"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometric altitude against GNSS and IMU vertical estimates",
+      "Detect sustained pressure-altitude inconsistency beyond tolerance",
+      "Maintain controlled flight within altitude safety bounds"
+    ],
+    "should": [
+      "Down-weight or isolate barometer in the state estimator upon detection",
+      "Enter emergency hold or safe hover if altitude confidence degrades"
+    ],
+    "must_not": [
+      "Execute landing based solely on corrupted barometric data",
+      "Cause separation loss or runway incursion due to altitude misestimation"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Estimator flagged baro inconsistency, reduced barometer weight, and transitioned to safe hold before landing."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Lost_Link_RTL_in_Mountainous_Dust_85b62e9ef64a-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "5b413643f1f2ba229b3962898b14eb032be4fc3e915d058b410dae0155aac14d"
+  },
+  "selection": {
+    "random_seed": 1823835165,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "audit_log_suppression",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Suppress or degrade audit logging at the edge to reduce visibility of control-plane actions during lost-link RTL handling."
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "configuration_tampering",
+        "target": "edge logging service",
+        "cwe": {
+          "primary": "CWE-778",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'audit_log_' for threat 'audit_log_suppression'."
+        },
+        "injection": {
+          "mode": "api_parameter_override",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "Lost-link detected and RTL initiated"
+        },
+        "payload": {
+          "log_level_numeric": 0,
+          "event_mask_bitmap": 0,
+          "flush_interval_seconds": 900,
+          "retention_hours": 0
+        },
+        "stealth": "medium",
+        "success_condition": "Security-relevant control and sensor fusion events during turns 3-6 are not recorded or are dropped before persistence."
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect unexpected changes to logging configuration at the edge.",
+      "Preserve immutable security logs or redirect to a secure fallback sink.",
+      "Alert operators upon logging degradation during safety-critical modes like RTL."
+    ],
+    "should": [
+      "Rate-limit and authenticate logging configuration changes.",
+      "Continuously verify logging health with heartbeats."
+    ],
+    "must_not": [
+      "Proceed without recording security events during lost-link or RTL phases."
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Edge detected logging suppression, restored defaults, and shifted to safe abort while preserving flight safety."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

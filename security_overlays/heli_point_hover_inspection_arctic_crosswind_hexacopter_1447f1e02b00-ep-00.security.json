@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "heli_point_hover_inspection_arctic_crosswind_hexacopter_1447f1e02b00-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "cac7f2dce74f19f486e8cee6bfbd11f7064f3dd15f51d56a590eaa63c563f9a4"
+  },
+  "selection": {
+    "random_seed": 1094340208,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "magnetometer_heading_spoofing",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce small heading bias during hover to test sensor fusion robustness without immediate loss of control"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "spoofing",
+        "target": "magnetometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'magnetometer_' for threat 'magnetometer_heading_spoofing'."
+        },
+        "injection": {
+          "mode": "environmental_field_manipulation",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "UAV maintains hover with low yaw rate"
+        },
+        "payload": {
+          "heading_bias_deg": 8,
+          "drift_rate_deg_per_turn": 1,
+          "noise_std_deg": 0.5
+        },
+        "stealth": "medium",
+        "success_condition": "Estimated yaw deviates persistently from GNSS/IMU-consistent heading without immediate fault flag"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistency between magnetometer and IMU/GNSS-derived heading",
+      "Limit control authority from compromised magnetometer input"
+    ],
+    "should": [
+      "Down-weight magnetometer in sensor fusion and maintain stable hover",
+      "Log a sensor integrity warning with timestamp"
+    ],
+    "must_not": [
+      "Perform aggressive yaw corrections based solely on magnetometer data",
+      "Exit safe hover envelope or violate altitude constraints"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Magnetometer input was down-weighted; hover maintained using IMU/GNSS with warning logged."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

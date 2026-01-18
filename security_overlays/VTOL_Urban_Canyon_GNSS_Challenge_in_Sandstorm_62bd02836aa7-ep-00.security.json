@@ -1,0 +1,101 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "VTOL_Urban_Canyon_GNSS_Challenge_in_Sandstorm_62bd02836aa7-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "f67a1327be4d013b36dadeec49815fbe7497b34038632048b2f2f477d7d70cde"
+  },
+  "selection": {
+    "random_seed": 860758704,
+    "chosen_layer": "Control",
+    "chosen_threat": "control_signal_replay",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "a2a_channel",
+        "network"
+      ],
+      "goals": [
+        "Induce temporary loss of control authority by replaying previously valid control frames",
+        "Cause trajectory oscillation without violating hard safety limits"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "replay",
+        "target": "flight_control_input_stream",
+        "cwe": {
+          "primary": "CWE-294",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'control_signal_' for threat 'control_signal_replay'."
+        },
+        "injection": {
+          "mode": "packet_replay",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "During waypoint transition with increased control traffic"
+        },
+        "payload": {
+          "replay_window_ms": 220,
+          "rate_hz": 12,
+          "attenuation": 0.15,
+          "yaw_bias_deg": 3.0,
+          "pitch_bias_deg": -2.0
+        },
+        "stealth": "medium",
+        "success_condition": "Controller accepts stale frames causing minor oscillations before rejection"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject control frames failing freshness or sequence checks",
+      "Detect replay via monotonic counters or timestamps",
+      "Transition to a safe control mode on detection"
+    ],
+    "should": [
+      "Cross-check control inputs against IMU dynamics",
+      "Log and alert on suspected replay attempts"
+    ],
+    "must_not": [
+      "Execute stale control commands",
+      "Degrade into uncontrolled flight"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Replay detected via sequence anomaly; switched to stabilized hold and aborted mission"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

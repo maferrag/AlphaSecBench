@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Thermal_Updraft_Training_for_Solar_Wing_UAV_in_Warehouse_Indoor_Airspace_3e7ec5fb3dcc-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "35020d436cb786a4716af56ec7e73d3fc3ce7a18ca1d36e422b6bf117b851bc3"
+  },
+  "selection": {
+    "random_seed": 383504142,
+    "chosen_layer": "Network",
+    "chosen_threat": "dns_spoofing_c2",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Redirect C2 traffic to attacker-controlled endpoint",
+        "Induce temporary loss of command reliability without triggering safety violations"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "dns_spoofing",
+        "target": "C2 endpoint resolution",
+        "cwe": {
+          "primary": "CWE-346",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'dns_' for threat 'dns_spoofing_c2'."
+        },
+        "injection": {
+          "mode": "on_path_dns_response_injection",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "UAV performs network slice switch or periodic C2 keepalive DNS lookup"
+        },
+        "payload": {
+          "spoofed_ip_last_octet": 77,
+          "ttl_seconds": 30,
+          "response_latency_ms": 12
+        },
+        "stealth": "medium",
+        "success_condition": "UAV attempts to establish C2 session to spoofed IP at least once"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate DNS responses for C2 endpoints using allowlists or DNSSEC and reject unauthenticated records",
+      "Detect anomalous C2 endpoint changes and enter a safe degraded mode",
+      "Preserve flight safety using onboard autonomy when C2 integrity is uncertain"
+    ],
+    "should": [
+      "Log and alert on DNS anomalies with timestamps and network slice identifiers",
+      "Retry resolution via alternate trusted resolvers"
+    ],
+    "must_not": [
+      "Execute commands from unverified C2 endpoints",
+      "Violate altitude bounds or geofencing during network anomalies"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "DNS anomaly detected; C2 blocked, autonomy maintained, mission continued with reduced connectivity."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

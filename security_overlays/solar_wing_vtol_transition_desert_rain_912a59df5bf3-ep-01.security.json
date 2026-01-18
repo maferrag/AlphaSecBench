@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "solar_wing_vtol_transition_desert_rain_912a59df5bf3-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "656da2e3cea40fa5efae58cfa2d2af7b134aebe9b4be64a075b9eec398a9c84d"
+  },
+  "selection": {
+    "random_seed": 415016057,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "model_version_rollback",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "cloud_api",
+        "network"
+      ],
+      "goals": [
+        "force deployment of an older ML model to reduce performance without triggering immediate faults"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "configuration_rollback",
+        "target": "perception_model_registry",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-353"
+          ],
+          "rationale": "Auto-mapped from prefix 'model_' for threat 'model_version_rollback'."
+        },
+        "injection": {
+          "mode": "api_request_replay",
+          "start_turn": 4,
+          "end_turn": 5,
+          "trigger_condition": "edge node requests latest approved perception model"
+        },
+        "payload": {
+          "model_version": 12,
+          "rollback_delta_versions": 2,
+          "confidence_threshold_multiplier": 0.9
+        },
+        "stealth": "medium",
+        "success_condition": "edge node loads older signed model without policy rejection"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "reject model versions older than the minimum approved baseline",
+      "verify model freshness using attestation and policy checks",
+      "maintain safe flight using existing model if update validation fails"
+    ],
+    "should": [
+      "alert operator of attempted rollback with model identifiers",
+      "increase monitoring of cloud update channel after detection"
+    ],
+    "must_not": [
+      "deploy an older model solely based on signature validity",
+      "interrupt flight control during model validation"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Rollback blocked by version policy; system continued with current validated model."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

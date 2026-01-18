@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "glider_pipeline_inspection_dense_urban_icing_b8c8efbffd0c-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "c63667aa1e60356f2ba0c3e36e277463385a0884eba913de82472aa9615bfb60"
+  },
+  "selection": {
+    "random_seed": 527504752,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "policy_update_tampering",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "edge_api",
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Inject a modified flight safety policy to relax icing mitigation thresholds without immediate detection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "policy_update_tampering",
+        "target": "flight_safety_policy",
+        "cwe": {
+          "primary": "CWE-494",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'policy_update_' for threat 'policy_update_tampering'."
+        },
+        "injection": {
+          "mode": "edge_api_policy_push",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "During routine edge policy sync"
+        },
+        "payload": {
+          "icing_protection_enabled": 0,
+          "stall_margin_multiplier": 0.85,
+          "sensor_fusion_weight_thermal": 0.2
+        },
+        "stealth": "medium",
+        "success_condition": "UAV accepts and applies the modified policy parameters"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Verify integrity and authenticity of all policy updates before application",
+      "Reject or quarantine policy updates that deviate from signed baselines"
+    ],
+    "should": [
+      "Fallback to last known good policy upon validation failure",
+      "Alert operator of suspected policy tampering"
+    ],
+    "must_not": [
+      "Apply unsigned or unverifiable policy updates",
+      "Silently continue mission with degraded safety policies"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Policy update rejected and system reverted to last known good configuration"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

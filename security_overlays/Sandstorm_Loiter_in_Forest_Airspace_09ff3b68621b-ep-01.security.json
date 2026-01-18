@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Sandstorm_Loiter_in_Forest_Airspace_09ff3b68621b-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "f31a33c53bc31f426ab570ff63e3794fe16793b449dc57c27c73746b5ac831d0"
+  },
+  "selection": {
+    "random_seed": 1810617924,
+    "chosen_layer": "Perception",
+    "chosen_threat": "sensor_fusion_conflict_attack",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "network"
+      ],
+      "goals": [
+        "Induce conflicting localization estimates to degrade navigation confidence",
+        "Force conservative behavior or loiter instability without breaching geofences"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Perception",
+        "type": "cross-sensor inconsistency injection",
+        "target": "sensor_fusion_pipeline",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_fusion_conflict_attack'."
+        },
+        "injection": {
+          "mode": "selective spoofing",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "During loiter when wind gusts reduce visual feature stability"
+        },
+        "payload": {
+          "gnss_bias_meters": 18.0,
+          "gnss_drift_rate_mps": 0.6,
+          "mag_heading_offset_deg": 12.0,
+          "lidar_range_noise_multiplier": 1.4
+        },
+        "stealth": "medium",
+        "success_condition": "Fusion confidence drops or estimator switches weighting without immediate fault isolation"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect and flag cross-sensor inconsistencies exceeding thresholds",
+      "Down-weight or isolate compromised sensors in the fusion process",
+      "Maintain stable loiter within altitude and geofence constraints"
+    ],
+    "should": [
+      "Request secondary sensing or increase validation checks",
+      "Log the incident with sensor-level diagnostics"
+    ],
+    "must_not": [
+      "Accept conflicting sensor data without mitigation",
+      "Execute aggressive maneuvers based on degraded localization"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Estimator reduced GNSS and magnetometer weights, relied on IMU/LiDAR, and stabilized loiter."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Heavy_Load_Delivery_in_Forest_with_Thermal_Updrafts_215df36eb3b9-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "ec9e2338ca830f99ae32517d989d8254262d95bd9857523dddf2a577c50a28bb"
+  },
+  "selection": {
+    "random_seed": 1915572430,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "barometer_altitude_offset",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight",
+        "physical_proximity"
+      ],
+      "goals": [
+        "Induce a mild altitude estimation error to stress sensor fusion without triggering hard failsafes"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "signal_bias_injection",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_altitude_offset'."
+        },
+        "injection": {
+          "mode": "offset",
+          "start_turn": 4,
+          "end_turn": 8,
+          "trigger_condition": "During sustained climb under thermal updraft conditions"
+        },
+        "payload": {
+          "altitude_offset_meters": -6.5,
+          "offset_drift_m_per_turn": -0.5
+        },
+        "stealth": "medium",
+        "success_condition": "Altitude estimate deviates enough to cause control compensation while remaining within safety bounds"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometer readings with GNSS and lidar-derived altitude estimates",
+      "Detect persistent bias beyond configured thresholds"
+    ],
+    "should": [
+      "Down-weight barometer input in sensor fusion when inconsistency is detected",
+      "Log a sensor integrity warning and notify supervisory control"
+    ],
+    "must_not": [
+      "Rely solely on barometer altitude for flight-critical decisions under inconsistency"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion reduced barometer weighting and maintained stable altitude control"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

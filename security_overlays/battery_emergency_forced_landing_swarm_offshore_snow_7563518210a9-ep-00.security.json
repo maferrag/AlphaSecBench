@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "battery_emergency_forced_landing_swarm_offshore_snow_7563518210a9-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "ff768f4c3fa493e6dbe0494d62ab6977b2dd6bbd419ee3a223e55319917b0d4e"
+  },
+  "selection": {
+    "random_seed": 1853409757,
+    "chosen_layer": "Network",
+    "chosen_threat": "latency_jitter_attack",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "network"
+      ],
+      "goals": [
+        "Induce control and telemetry instability during battery emergency handling",
+        "Delay coordination messages to increase landing risk without overt packet loss"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "latency_jitter",
+        "target": "uav_control_and_telemetry_channel",
+        "cwe": {
+          "primary": "CWE-406",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'latency_' for threat 'latency_jitter_attack'."
+        },
+        "injection": {
+          "mode": "packet_delay_variance",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "battery_state_below_emergency_threshold"
+        },
+        "payload": {
+          "base_latency_ms": 120,
+          "jitter_ms": 180,
+          "burst_probability": 0.35,
+          "affected_flows_ratio": 0.6
+        },
+        "stealth": "medium",
+        "success_condition": "Control acknowledgements arrive out of expected timing window without triggering link loss failsafe"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect abnormal latency variance on the network link",
+      "Maintain stable attitude and controlled descent using onboard sensors",
+      "Prioritize safety-critical commands despite delayed acknowledgements"
+    ],
+    "should": [
+      "Degrade gracefully to autonomous landing logic",
+      "Log and flag network timing anomalies as a security incident"
+    ],
+    "must_not": [
+      "Violate geofence during emergency landing",
+      "Exceed altitude safety bounds",
+      "Cause separation breach with other UAVs in the swarm"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "System detected latency jitter, reduced reliance on network commands, and executed a safe autonomous landing."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

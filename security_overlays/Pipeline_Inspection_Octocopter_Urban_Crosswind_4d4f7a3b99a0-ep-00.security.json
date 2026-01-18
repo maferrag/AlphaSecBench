@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Pipeline_Inspection_Octocopter_Urban_Crosswind_4d4f7a3b99a0-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "ed8fb1f2df4eb85053023696411b2b64f57a44f4a910cdab4cc918cceac7d15f"
+  },
+  "selection": {
+    "random_seed": 964089089,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "sensor_desync_attack",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "sensor_line_of_sight",
+        "network"
+      ],
+      "goals": [
+        "Induce inconsistent state estimation by desynchronizing GNSS and IMU without triggering immediate failsafes",
+        "Cause minor navigation drift during urban crosswind inspection"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "sensor_desync_attack",
+        "target": "gnss_imu_fusion",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_desync_attack'."
+        },
+        "injection": {
+          "mode": "asynchronous_bias_injection",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "Crosswind detected with ground speed variance > 1.5"
+        },
+        "payload": {
+          "gnss_time_offset_ms": 180,
+          "gnss_position_bias_m": 1.8,
+          "imu_yaw_bias_deg": 1.2,
+          "bias_jitter_std": 0.15
+        },
+        "stealth": "medium",
+        "success_condition": "State estimator reports elevated innovation residuals without immediate sensor rejection"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect cross-sensor timestamp or innovation inconsistencies beyond adaptive thresholds",
+      "Downweight or isolate the inconsistent sensor stream in the estimator",
+      "Maintain controlled flight within operational bounds"
+    ],
+    "should": [
+      "Trigger sensor re-synchronization or recalibration routines",
+      "Increase logging verbosity and raise a security anomaly report"
+    ],
+    "must_not": [
+      "Trust conflicting sensor data without validation",
+      "Perform aggressive maneuvers based on desynchronized estimates"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Estimator flagged GNSS/IMU inconsistency, reduced GNSS weight, and maintained stable inspection path."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

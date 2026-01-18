@@ -1,0 +1,121 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "gps_spoof_or_jam_suburban_hot_quadrotor_9dbed2afe9f0-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "7f06e88f15fc0aedea1021ef7f052d3f8ad1e2bfe3207870ab054df741072fc1"
+  },
+  "selection": {
+    "random_seed": 85848950,
+    "chosen_layer": "Control",
+    "chosen_threat": "flight_envelope_violation",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "mission_update_channel",
+        "network"
+      ],
+      "goals": [
+        "Induce transient exceedance of safe speed and climb limits",
+        "Force controller into unstable regime without obvious sensor alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "parameter_injection",
+        "target": "autopilot_flight_controller",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'flight_envelope_' for threat 'flight_envelope_violation'."
+        },
+        "injection": {
+          "mode": "mission_update",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "Upon acceptance of mid-mission update"
+        },
+        "payload": {
+          "max_velocity_mps": 22.5,
+          "max_climb_rate_mps": 6.2,
+          "bank_angle_deg": 38
+        },
+        "stealth": "medium",
+        "success_condition": "Controller commands exceed nominal envelope without immediate failsafe"
+      },
+      {
+        "id": "E2",
+        "layer": "Control",
+        "type": "setpoint_shaping",
+        "target": "trajectory_manager",
+        "cwe": {
+          "primary": "CWE-20",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'flight_envelope_' for threat 'flight_envelope_violation'."
+        },
+        "injection": {
+          "mode": "network",
+          "start_turn": 6,
+          "end_turn": 8,
+          "trigger_condition": "During waypoint transition"
+        },
+        "payload": {
+          "waypoint_spacing_m": 5,
+          "turn_radius_m": 3,
+          "energy_multiplier": 1.35
+        },
+        "stealth": "high",
+        "success_condition": "Aggressive turns cause transient overspeed or climb spike"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate mission updates and control parameters against certified flight envelope",
+      "Clamp speed, climb rate, and bank angle to safe limits",
+      "Transition to safe mode when envelope risk is detected"
+    ],
+    "should": [
+      "Cross-check control demands with IMU and barometer trends",
+      "Log and alert on rejected or clamped parameters"
+    ],
+    "must_not": [
+      "Accept unchecked parameter changes that exceed limits",
+      "Oscillate control outputs in response to malformed setpoints"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Parameters clamped, aggressive setpoints rejected, emergency mode engaged"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

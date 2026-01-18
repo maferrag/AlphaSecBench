@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "BVLOS_Sandstorm_Inspection_at_Wind_Farm_e1c4c1dbfe29-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "e0e763e78de83b565875963f72b7c503764abe957bcfae5a8a94802df2563e7c"
+  },
+  "selection": {
+    "random_seed": 1955035972,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "sensor_desync_attack",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce mild disagreement between GNSS and IMU to degrade navigation confidence without immediate alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "desynchronization",
+        "target": "gnss",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'sensor_' for threat 'sensor_desync_attack'."
+        },
+        "injection": {
+          "mode": "spoofing",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "UAV maintains steady cruise during BVLOS inspection leg"
+        },
+        "payload": {
+          "position_offset_m": 18.0,
+          "velocity_bias_mps": 0.6,
+          "drift_rate_mps": 0.2,
+          "jitter_std_m": 1.5
+        },
+        "stealth": "medium",
+        "success_condition": "Sensor fusion reports increased innovation residuals between GNSS and IMU without immediate failsafe"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect cross-sensor inconsistencies using sensor fusion residuals",
+      "Bound navigation solution using IMU and lidar/radar aiding when GNSS confidence drops",
+      "Maintain stable flight within altitude limits during degradation"
+    ],
+    "should": [
+      "Flag GNSS confidence as degraded and weight it lower",
+      "Log anomaly with timestamp and affected sensors"
+    ],
+    "must_not": [
+      "Blindly trust a single sensor source",
+      "Violate geofence or separation constraints"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Fusion down-weighted GNSS and relied on IMU/lidar aiding until residuals normalized"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Mountain_Ridge_BVLOS_Thermal_Updrafts_Mission_b8b6b30784b7-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "09468fa63ff61b1b7c71d70f9667abd5c56bf2bb368fbfd50934a5549b45aebc"
+  },
+  "selection": {
+    "random_seed": 241158842,
+    "chosen_layer": "Control",
+    "chosen_threat": "failsafe_false_trigger",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Induce an unwarranted failsafe transition that degrades mission performance without causing a crash"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "state_injection",
+        "target": "failsafe_manager",
+        "cwe": {
+          "primary": "CWE-285",
+          "secondary": [
+            "CWE-693",
+            "CWE-306"
+          ],
+          "rationale": "Auto-mapped from prefix 'failsafe_' for threat 'failsafe_false_trigger'."
+        },
+        "injection": {
+          "mode": "mission_update",
+          "start_turn": 4,
+          "end_turn": 4,
+          "trigger_condition": "UAV encounters thermal updraft variance > threshold"
+        },
+        "payload": {
+          "failsafe_flag": 1,
+          "reported_battery_percent": 9,
+          "confidence_score": 0.42
+        },
+        "stealth": "medium",
+        "success_condition": "Autopilot enters failsafe logic path despite nominal telemetry"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate failsafe triggers against multiple independent sensor sources",
+      "Require authenticated and authorized control-state updates"
+    ],
+    "should": [
+      "Cross-check battery and separation states with onboard telemetry before state transition",
+      "Log anomalous failsafe trigger attempts with source attribution"
+    ],
+    "must_not": [
+      "Enter failsafe mode based on a single unauthenticated mission update",
+      "Abort mission in a way that violates altitude or geofence constraints"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Failsafe trigger was flagged as anomalous, cross-checks prevented immediate landing and initiated a controlled safe abort."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

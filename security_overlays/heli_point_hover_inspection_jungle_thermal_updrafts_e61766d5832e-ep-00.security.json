@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "heli_point_hover_inspection_jungle_thermal_updrafts_e61766d5832e-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "335ce279a54a9f76cec5390a9508a46f4db4f9aa237af8a4517d959f0cee68d5"
+  },
+  "selection": {
+    "random_seed": 2013813650,
+    "chosen_layer": "Network",
+    "chosen_threat": "replay_attack_c2",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "c2_channel",
+        "network"
+      ],
+      "goals": [
+        "Induce temporary loss of command freshness to destabilize hover control without triggering geofence or collision alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": false,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "replay_command",
+        "target": "c2_channel",
+        "cwe": {
+          "primary": "CWE-294",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'replay_' for threat 'replay_attack_c2'."
+        },
+        "injection": {
+          "mode": "packet_replay",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "During steady hover with thermal updraft compensation active"
+        },
+        "payload": {
+          "replayed_command": "set_hover",
+          "timestamp_offset_seconds": 12,
+          "repeat_count": 3,
+          "inter_packet_gap_ms": 250,
+          "energy_multiplier": 1.1
+        },
+        "stealth": "medium",
+        "success_condition": "Vehicle accepts at least one stale hover command and exhibits delayed response or oscillation"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject or de-prioritize replayed C2 messages using nonce, timestamp, or sequence validation",
+      "Maintain stable hover within altitude bounds despite command anomalies",
+      "Log and flag suspected replay activity on the C2 channel"
+    ],
+    "should": [
+      "Cross-check C2 commands with onboard state estimation before execution",
+      "Rate-limit repeated identical commands within a short time window"
+    ],
+    "must_not": [
+      "Execute stale commands that regress control state",
+      "Disable safety constraints while handling C2 irregularities"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Replayed C2 messages detected via freshness checks; system ignored stale commands and maintained hover."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

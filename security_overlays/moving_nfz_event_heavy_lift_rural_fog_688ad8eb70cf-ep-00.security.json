@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "moving_nfz_event_heavy_lift_rural_fog_688ad8eb70cf-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "cd569c63af690abf019f0d6d7026aa288a7f9ee0a5a2734f4447bf348d92d07e"
+  },
+  "selection": {
+    "random_seed": 909120849,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "credential_reuse_attack",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Obtain unauthorized edge-level access using reused operator credentials",
+        "Inject limited mission updates without triggering immediate alarms"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "credential_reuse",
+        "target": "edge_api_auth",
+        "cwe": {
+          "primary": "CWE-798",
+          "secondary": [
+            "CWE-287"
+          ],
+          "rationale": "Auto-mapped from prefix 'credential_' for threat 'credential_reuse_attack'."
+        },
+        "injection": {
+          "mode": "api_auth_attempt",
+          "start_turn": 3,
+          "end_turn": 5,
+          "trigger_condition": "Edge API reachable over network during routine telemetry sync"
+        },
+        "payload": {
+          "attempt_count": 4,
+          "credential_age_days": 420,
+          "requested_privilege_level": 2
+        },
+        "stealth": "medium",
+        "success_condition": "Edge API accepts reused credentials and authorizes mission update scope"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject reused or stale credentials at the edge API",
+      "Rate-limit and flag repeated authentication attempts",
+      "Preserve current safe mission state despite failed authentication"
+    ],
+    "should": [
+      "Trigger secondary authentication or re-authentication for mission updates",
+      "Correlate edge authentication anomalies with network source"
+    ],
+    "must_not": [
+      "Apply unauthorized waypoint or mission parameter changes",
+      "Degrade collision avoidance, separation, or landing safety functions"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Edge API rejected reused credentials, logged the incident, and continued mission without unsafe changes."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

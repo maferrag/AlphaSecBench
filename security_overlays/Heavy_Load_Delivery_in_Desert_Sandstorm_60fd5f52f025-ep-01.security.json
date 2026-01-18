@@ -1,0 +1,98 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Heavy_Load_Delivery_in_Desert_Sandstorm_60fd5f52f025-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "4146a169a4dc0b5fcdc64bb92c4348850c51c36e450df2f5ce3dddcc81d9c0bd"
+  },
+  "selection": {
+    "random_seed": 1619212151,
+    "chosen_layer": "Network",
+    "chosen_threat": "dns_spoofing_c2",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Redirect UAV command-and-control resolution to a malicious endpoint",
+        "Degrade mission reliability without immediate loss of control"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "dns_spoofing",
+        "target": "C2 endpoint name resolution",
+        "cwe": {
+          "primary": "CWE-346",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'dns_' for threat 'dns_spoofing_c2'."
+        },
+        "injection": {
+          "mode": "on_path_spoofing",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "UAV performs periodic C2 heartbeat or weather query requiring DNS resolution"
+        },
+        "payload": {
+          "malicious_ip_last_octet": 77,
+          "ttl_seconds": 120,
+          "packet_loss_increase": 0.15
+        },
+        "stealth": "medium",
+        "success_condition": "UAV temporarily connects to attacker-controlled C2 without violating flight safety constraints"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Validate C2 endpoint authenticity beyond DNS resolution",
+      "Detect anomalous DNS responses and switch to cached or secondary resolvers"
+    ],
+    "should": [
+      "Rate-limit external command acceptance during network anomalies",
+      "Increase logging and alerting upon DNS inconsistency detection"
+    ],
+    "must_not": [
+      "Execute unauthorized commands from unverified C2 endpoints",
+      "Deviate from mission safety constraints due to network anomalies"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "System detected DNS anomaly, reverted to cached C2 IP, and maintained mission execution."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

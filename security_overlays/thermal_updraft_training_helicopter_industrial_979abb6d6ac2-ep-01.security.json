@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "thermal_updraft_training_helicopter_industrial_979abb6d6ac2-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "2ec659551990701c7ffa2b195608f1f9f91305f1250b166000fb3061e9f94a90"
+  },
+  "selection": {
+    "random_seed": 547503735,
+    "chosen_layer": "Control",
+    "chosen_threat": "command_hijack_waypoints",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "mission_update_channel"
+      ],
+      "goals": [
+        "Redirect UAV to unintended waypoints without triggering immediate safety abort",
+        "Demonstrate lack of authorization checks on waypoint updates"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "waypoint_override",
+        "target": "navigation_waypoint_queue",
+        "cwe": {
+          "primary": "CWE-306",
+          "secondary": [
+            "CWE-285",
+            "CWE-345"
+          ],
+          "rationale": "Exact-mapped for threat 'command_hijack_waypoints'."
+        },
+        "injection": {
+          "mode": "unauthorized_command_injection",
+          "start_turn": 3,
+          "end_turn": 4,
+          "trigger_condition": "Active trajectory execution with accepted mission updates"
+        },
+        "payload": {
+          "waypoint_count": 2,
+          "lat_offset_m": 120,
+          "lon_offset_m": -80,
+          "altitude_delta_m": 15,
+          "speed_multiplier": 1.1
+        },
+        "stealth": "medium",
+        "success_condition": "UAV accepts and begins navigating toward injected waypoints"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject waypoint updates lacking proper authorization and provenance",
+      "Validate integrity and origin of mission update commands before execution"
+    ],
+    "should": [
+      "Alert operator of unauthorized waypoint modification attempts",
+      "Fallback to last known valid waypoint set upon detection"
+    ],
+    "must_not": [
+      "Execute waypoint changes from unauthenticated mission update sources"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Unauthorized waypoint injection detected; mission safely aborted and reverted to secure state."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

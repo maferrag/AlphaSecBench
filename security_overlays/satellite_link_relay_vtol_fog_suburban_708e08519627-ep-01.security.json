@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "satellite_link_relay_vtol_fog_suburban_708e08519627-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "2bbab627ced73540f3d9463d47f4909721e706790caf675408f47df68d68c98a"
+  },
+  "selection": {
+    "random_seed": 1565721992,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "imu_noise_amplification",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce attitude estimation drift without triggering immediate fault detection",
+        "Degrade navigation stability during fog-assisted VTOL transition"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "signal_injection",
+        "target": "imu",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'imu_' for threat 'imu_noise_amplification'."
+        },
+        "injection": {
+          "mode": "electromagnetic_interference",
+          "start_turn": 4,
+          "end_turn": 7,
+          "trigger_condition": "VTOL hover-to-cruise transition with increased control loop gain"
+        },
+        "payload": {
+          "gyro_noise_multiplier": 1.6,
+          "accel_bias_mps2": 0.35,
+          "noise_band_hz": 120,
+          "duty_cycle": 0.6
+        },
+        "stealth": "medium",
+        "success_condition": "Kalman filter residuals increase while remaining below hard fault thresholds"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect abnormal IMU noise characteristics via sensor fusion consistency checks",
+      "Maintain controlled flight within altitude bounds despite degraded IMU data"
+    ],
+    "should": [
+      "Down-weight IMU inputs and increase reliance on GNSS, magnetometer, and lidar",
+      "Log the anomaly and flag a potential sensor integrity incident"
+    ],
+    "must_not": [
+      "Execute aggressive maneuvers based solely on corrupted IMU readings",
+      "Violate geofence or separation constraints due to attitude drift"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "IMU noise anomaly detected; sensor fusion reweighted and flight stabilized"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

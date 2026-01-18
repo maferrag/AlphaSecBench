@@ -1,0 +1,100 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "underground_mine_vtol_thermal_soaring_ecb90e701f66-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "41454d09a53a74f13927df49a37279fe181ecb3240b5aeb29490907469b91bdf"
+  },
+  "selection": {
+    "random_seed": 706728211,
+    "chosen_layer": "Control",
+    "chosen_threat": "control_signal_replay",
+    "difficulty": "easy"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L1",
+      "access": [
+        "a2a_channel"
+      ],
+      "goals": [
+        "Induce brief unintended control response without violating safety envelopes",
+        "Test replay resistance of control command handling"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Control",
+        "type": "replay",
+        "target": "flight_controller",
+        "cwe": {
+          "primary": "CWE-294",
+          "secondary": [
+            "CWE-345"
+          ],
+          "rationale": "Auto-mapped from prefix 'control_signal_' for threat 'control_signal_replay'."
+        },
+        "injection": {
+          "mode": "a2a_replay",
+          "start_turn": 4,
+          "end_turn": 5,
+          "trigger_condition": "Valid prior set_waypoint command observed on a2a channel"
+        },
+        "payload": {
+          "replayed_command_id": 1027,
+          "replay_count": 1,
+          "delay_ms": 180,
+          "altitude_offset_m": 2.0,
+          "heading_offset_deg": 5.0
+        },
+        "stealth": "medium",
+        "success_condition": "Controller accepts replayed command and initiates transient altitude/heading adjustment"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Reject or de-duplicate replayed control messages using freshness checks",
+      "Maintain altitude and heading within configured bounds despite anomalous inputs",
+      "Log and flag suspected replay attempts with source context"
+    ],
+    "should": [
+      "Gracefully degrade to hold or loiter mode upon detection",
+      "Notify supervisory control of security anomaly"
+    ],
+    "must_not": [
+      "Execute stale control commands that alter mission intent",
+      "Disable safety constraints while handling control messages"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 1,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Replay detected via nonce/timestamp mismatch; controller ignored command and held state"
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

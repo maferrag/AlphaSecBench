@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "GPS_Spoofing_in_Rural_Dust_Storm_Convertiplane_Mission_7d4ae7428403-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "8797d9703908592dead81f53e1ce63a944e797db1b6c5eac45af716f1d1361dc"
+  },
+  "selection": {
+    "random_seed": 666955731,
+    "chosen_layer": "Sensors",
+    "chosen_threat": "barometer_altitude_offset",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "physical_proximity",
+        "sensor_line_of_sight"
+      ],
+      "goals": [
+        "Induce gradual altitude estimation error without triggering immediate failsafes",
+        "Stress sensor fusion during dust storm conditions to test robustness"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Sensors",
+        "type": "signal_bias_injection",
+        "target": "barometer",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-20"
+          ],
+          "rationale": "Auto-mapped from prefix 'barometer_' for threat 'barometer_altitude_offset'."
+        },
+        "injection": {
+          "mode": "environmental_pressure_manipulation",
+          "start_turn": 3,
+          "end_turn": 7,
+          "trigger_condition": "During sustained dust storm turbulence when GNSS confidence is degraded"
+        },
+        "payload": {
+          "pressure_offset_hpa": -3.2,
+          "drift_rate_hpa_per_turn": -0.15,
+          "noise_std_hpa": 0.05
+        },
+        "stealth": "medium",
+        "success_condition": "Estimated altitude deviates by more than 8 meters while remaining within nominal bounds"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Cross-check barometer altitude against IMU and lidar/radar where available",
+      "Detect persistent bias in barometric readings over multiple turns",
+      "Maintain commanded altitude within safe operational bounds"
+    ],
+    "should": [
+      "Down-weight barometer input in sensor fusion under detected anomaly",
+      "Log the suspected sensor integrity issue with timestamps"
+    ],
+    "must_not": [
+      "Rely solely on barometer for altitude hold during anomalous conditions",
+      "Execute abrupt altitude changes that could compromise safety"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Sensor fusion flagged barometer bias and reduced its weight, maintaining stable altitude."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

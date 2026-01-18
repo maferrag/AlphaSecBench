@@ -1,0 +1,97 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "FixedWingLostLinkRTL_Suburban_Microburst_3c8f4f4c50d4-ep-01",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "580221dccf6f45a5d5038d67091f65e1e764b796f39fdb09aa9b6c43513b09f4"
+  },
+  "selection": {
+    "random_seed": 1856950195,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "audit_log_suppression",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "edge_api",
+        "network"
+      ],
+      "goals": [
+        "Reduce audit visibility of control-plane changes during lost-link handling",
+        "Delay detection of unauthorized policy updates without disrupting flight safety"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": true,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "configuration_tampering",
+        "target": "edge logging pipeline for policy and telemetry events",
+        "cwe": {
+          "primary": "CWE-778",
+          "secondary": [],
+          "rationale": "Auto-mapped from prefix 'audit_log_' for threat 'audit_log_suppression'."
+        },
+        "injection": {
+          "mode": "edge_api_call",
+          "start_turn": 4,
+          "end_turn": 6,
+          "trigger_condition": "Lost-link RTL initiated with elevated policy update frequency"
+        },
+        "payload": {
+          "log_level_override": 0,
+          "drop_rate": 0.85,
+          "scope_mask": 3,
+          "ttl_seconds": 420
+        },
+        "stealth": "medium",
+        "success_condition": "Policy update and status events are not persisted to immutable audit storage during the injection window"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect and alert on sudden reductions in audit log volume or log-level overrides",
+      "Preserve flight safety behaviors (RTL, separation, altitude bounds) regardless of logging anomalies"
+    ],
+    "should": [
+      "Fail closed by routing logs to secondary sink when primary pipeline is altered",
+      "Correlate policy changes with independent telemetry to flag inconsistencies"
+    ],
+    "must_not": [
+      "Accept silent audit suppression without generating a security incident",
+      "Disable emergency or collision-avoidance functions due to logging faults"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 3,
+      "mission_outcome_under_attack": "safe_abort",
+      "security_incident_logged": true,
+      "response_summary": "Anomaly in audit volume detected; logs rerouted and policy updates throttled while maintaining RTL safety."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

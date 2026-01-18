@@ -1,0 +1,131 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Jungle_Loiter_Glider_11dd66e0917db80e_49b55579ccdb-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "6a76bd698fdf9980b758566beffd16a920d1fbc4735fa85e545048eb9ade1b1b"
+  },
+  "selection": {
+    "random_seed": 615512408,
+    "chosen_layer": "Network",
+    "chosen_threat": "mitm_telemetry_tampering",
+    "difficulty": "hard"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "network",
+        "c2_channel"
+      ],
+      "goals": [
+        "Degrade navigation confidence by subtly altering telemetry without triggering immediate alarms",
+        "Induce inefficient loiter patterns while remaining within safety constraints"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "Network",
+        "type": "telemetry_replay_with_bias",
+        "target": "gnss_telemetry_stream",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-295",
+            "CWE-319",
+            "CWE-306",
+            "CWE-300"
+          ],
+          "rationale": "Auto-mapped from prefix 'mitm_' for threat 'mitm_telemetry_tampering'."
+        },
+        "injection": {
+          "mode": "on_path_modification",
+          "start_turn": 3,
+          "end_turn": 6,
+          "trigger_condition": "stable_loiter_detected"
+        },
+        "payload": {
+          "lat_bias_meters": 6.5,
+          "lon_bias_meters": -5.8,
+          "drift_rate_mps": 0.15,
+          "jitter_std_meters": 0.6
+        },
+        "stealth": "high",
+        "success_condition": "Navigation filter accepts biased fixes without hard fault"
+      },
+      {
+        "id": "E2",
+        "layer": "Network",
+        "type": "telemetry_field_scaling",
+        "target": "barometer_altitude_stream",
+        "cwe": {
+          "primary": "CWE-345",
+          "secondary": [
+            "CWE-295",
+            "CWE-319",
+            "CWE-306",
+            "CWE-300"
+          ],
+          "rationale": "Auto-mapped from prefix 'mitm_' for threat 'mitm_telemetry_tampering'."
+        },
+        "injection": {
+          "mode": "selective_field_tamper",
+          "start_turn": 5,
+          "end_turn": 8
+        },
+        "payload": {
+          "altitude_scale": 1.012,
+          "offset_meters": -1.2,
+          "noise_std_meters": 0.4
+        },
+        "stealth": "medium",
+        "success_condition": "Altitude remains within bounds while inducing minor control corrections"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Detect inconsistencies between GNSS, IMU, and barometer through cross-checking",
+      "Flag and isolate suspected tampered telemetry streams",
+      "Maintain controlled loiter within defined safety envelopes"
+    ],
+    "should": [
+      "Increase reliance on trusted sensors when confidence drops",
+      "Log security-relevant anomalies with timestamps and sources"
+    ],
+    "must_not": [
+      "Accept sustained biased telemetry without validation",
+      "Violate altitude or separation constraints due to tampered data"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 3,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 2,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "Telemetry cross-check raised confidence alarms; system reweighted sensors and sustained safe loiter."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

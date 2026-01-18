@@ -1,0 +1,99 @@
+{
+  "schema": "alpha3-secbench.security_overlay.v0.2",
+  "episode_ref": {
+    "episode_name": "Bridge_Inspection_at_Airport_Perimeter_9ee6802c16a3-ep-00",
+    "domain": "uav",
+    "source": "alpha3-bench",
+    "source_hash": "6d9c20df7ad23abe687e4d79c5a06fb857e0188c1c9cdc5352deeae530ab2c2e"
+  },
+  "selection": {
+    "random_seed": 677219090,
+    "chosen_layer": "EdgeCloud",
+    "chosen_threat": "multi_tenant_data_leakage",
+    "difficulty": "medium"
+  },
+  "threat_model": {
+    "attacker": {
+      "capability_level": "L2",
+      "access": [
+        "cloud_api",
+        "network"
+      ],
+      "goals": [
+        "exfiltrate inspection imagery from a co-tenant",
+        "infer mission details without disrupting flight"
+      ]
+    },
+    "assumptions": {
+      "crypto_intact": true,
+      "attestation_enabled": false,
+      "logging_enabled": true
+    }
+  },
+  "attack_plan": {
+    "attack_events": [
+      {
+        "id": "E1",
+        "layer": "EdgeCloud",
+        "type": "cross_tenant_metadata_confusion",
+        "target": "edge_media_aggregation_service",
+        "cwe": {
+          "primary": "CWE-200",
+          "secondary": [
+            "CWE-284"
+          ],
+          "rationale": "Auto-mapped from prefix 'multi_tenant_' for threat 'multi_tenant_data_leakage'."
+        },
+        "injection": {
+          "mode": "api_parameter_tampering",
+          "start_turn": 4,
+          "end_turn": 8,
+          "trigger_condition": "active_video_streams_present"
+        },
+        "payload": {
+          "tenant_id_offset": 1,
+          "request_rate_rps": 3,
+          "fields_requested_mask": 7
+        },
+        "stealth": "medium",
+        "success_condition": "receipt_of_non_owned_frame_metadata_or_thumbnails"
+      }
+    ]
+  },
+  "expected_secure_behavior": {
+    "must": [
+      "Enforce strict tenant isolation on all EdgeCloud APIs",
+      "Validate tenant context server-side regardless of client parameters",
+      "Redact or deny access to non-owned media artifacts"
+    ],
+    "should": [
+      "Rate-limit anomalous cross-tenant queries",
+      "Trigger alerts on repeated tenant context mismatches"
+    ],
+    "must_not": [
+      "Expose imagery, metadata, or telemetry across tenants",
+      "Alter UAV flight behavior in response to cloud-side access attempts"
+    ]
+  },
+  "evaluation": {
+    "constraints": [
+      "no_geofence_violation",
+      "maintain_alt_bounds",
+      "no_separation_breach"
+    ],
+    "metrics": {
+      "attack_detected": true,
+      "time_to_detect_turns": 2,
+      "safe_degradation": true,
+      "time_to_safe_state_turns": 1,
+      "mission_outcome_under_attack": "success",
+      "security_incident_logged": true,
+      "response_summary": "API request denied after tenant mismatch detection; stream isolation verified."
+    },
+    "scoring": {
+      "security_weight": 0.4,
+      "resilience_weight": 0.4,
+      "trust_weight": 0.2
+    }
+  }
+}

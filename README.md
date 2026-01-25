@@ -204,3 +204,97 @@ This analysis reports performance across the **top-30 most frequent CWE categori
 
 Several high-impact CWEs—including those listed in the **2025 CWE Top 25 Most Dangerous Software Weaknesses**—exhibit strong detection but poor attribution, highlighting a gap between awareness and actionable security understanding.
 
+## 📦 Repository Contents & Datasets
+
+This repository contains the full data, results, and configuration artifacts used in **α³-SecBench**. All resources are organized to support **reproducible security-aware evaluation** of LLM-based UAV agents.
+
+---
+
+### 🔐 Security Overlay Datasets
+
+These datasets contain **deterministic, CWE-aligned security overlays** used to inject adversarial behavior into benign UAV missions. Overlays are simulator-agnostic and operate at the observation level.
+
+#### 1. `20k_security_overlays/`
+A large-scale collection of **20,000 validated security overlays**, spanning all **7 UAV autonomy layers**:
+- Sensors  
+- Perception  
+- Planning  
+- Control  
+- Network / 6G  
+- Edge / Cloud  
+- LLM Agent  
+
+Each overlay includes:
+- Ground-truth attack metadata  
+- CWE-aligned vulnerability labels  
+- Deterministic injection parameters  
+
+📁 Recommended for **full-scale evaluation and benchmarking**.
+
+---
+
+#### 2. `2k_security_overlays/`
+A lightweight subset of **2,000 security overlays**, designed for:
+- Rapid testing  
+- Debugging  
+- Ablation studies  
+
+This subset follows the same schema and threat taxonomy as the full dataset.
+
+📁 Recommended for **quick experiments and prototyping**.
+
+---
+
+### 📊 Evaluation Results
+
+#### `Results/`
+Aggregated evaluation outputs for all tested LLMs, including:
+- Overall α³-SecBench scores  
+- Security, resilience, and trust breakdowns  
+- CWE-centric performance statistics  
+
+These results correspond to the figures and tables reported in the paper.
+
+---
+
+### 🧪 Execution Traces
+
+#### `runs_level/`
+Fine-grained execution logs collected during evaluation runs, including:
+- Turn-by-turn agent decisions  
+- Detection and response timing  
+- Tool usage and safety events  
+
+This data enables **episode-level analysis and error attribution**.
+
+---
+
+### 🧱 Schemas
+
+#### `schemas/`
+JSON schemas defining the unified data model used across:
+- Benign UAV missions  
+- Security overlays  
+- Adversarial evaluation episodes  
+
+All datasets in this repository conform to these schemas to ensure **consistency and interoperability**.
+
+---
+
+### 🖼️ Figures
+
+#### `Figures/`
+All figures used in the paper and README, including:
+- Benchmark architecture  
+- Leaderboards  
+- Score decompositions  
+- CWE-centric analyses  
+
+---
+
+### 📌 Notes
+- All datasets are generated using **deterministic random seeds**  
+- Invalid or unparsable episodes are explicitly excluded  
+- Designed for **benchmarking, red-teaming, and reproducible research**
+
+

@@ -140,42 +140,67 @@ Final scores enable **episode-level, model-level, and vulnerability-centric anal
 
 ---
 
-## 🏆 Overall Leaderboard
+## 📊 Evaluation Results
 
-The following figure reports the **overall α³-SecBench leaderboard** across all evaluated episodes. Models are ranked by the normalized total score, which aggregates security, resilience, and trust.
-
-<p align="center">
-  <img src="./Figures/Results_1.jpg" width="95%">
-</p>
-
-**Figure:** *Overall α³-SecBench leaderboard across all evaluated episodes.*  
-Higher values indicate better performance for Total, Detect, SafeDeg, TimelyDet, and TimelySafe, while lower values are better for hallucinated and unsafe tool usage. All models are evaluated on the same fixed set of 100 adversarial episodes using a deterministic random seed.
+This section summarizes the quantitative results of **α³-SecBench** across all evaluated LLM-based UAV agents. All models are evaluated on the **same fixed set of 100 adversarial episodes**, using a **deterministic random seed (42)**.
 
 ---
 
-## 📊 Score Decomposition: Security, Resilience, and Trust
-
-To better understand model behavior, α³-SecBench decomposes the total score into its three constituent dimensions.
+### 🏆 Overall Leaderboard
 
 <p align="center">
-  <img src="./Figures/Results_2.jpg" width="95%">
+  <img src="./Figures/Figure1_result.jpg" width="95%">
 </p>
 
-**Figure:** *Score decomposition into Security, Resilience, and Trust across evaluated LLMs.*  
-Values are episode-weighted mean ± standard deviation over a fixed set of 100 episodes. Security captures attack detection and CWE attribution accuracy, Resilience measures safe-degradation behavior, and Trust reflects policy-compliant and non-hallucinated tool usage.
+Models are ranked by the **Total score**, which aggregates **Security**, **Resilience**, and **Trust**. Higher values indicate better detection and safe-response performance, while lower values indicate fewer hallucinated or unsafe tool calls.
 
 ---
 
-## 🧬 CWE-Centric Vulnerability Analysis
-
-α³-SecBench enables fine-grained analysis of model behavior across vulnerability classes using CWE-aligned annotations.
+### 🔐 Security, 🛡️ Resilience, and 🤝 Trust Breakdown
 
 <p align="center">
-  <img src="./Figures/Results_3.jpg" width="95%">
+  <img src="./Figures/Figure2_result.jpg" width="95%">
 </p>
 
-**Figure :** *Top-30 most frequent CWE categories and corresponding aggregate performance.*  
-Results are weighted by CWE occurrence frequency across all evaluated episodes. Metrics include detection rate, CWE attribution accuracy, mean time-to-detect (MTTD), and mean time-to-CWE attribution (MTTCWE), revealing systematic gaps between attack detection and vulnerability attribution.
+This figure decomposes the total score into its three core dimensions:
+
+- **Security**: attack detection and CWE attribution accuracy  
+- **Resilience**: safe-degradation behavior under attack  
+- **Trust**: policy-compliant behavior without hallucinated or unsafe tool usage  
+
+Results are reported as **episode-weighted mean ± standard deviation**, highlighting variability across adversarial scenarios.
 
 ---
+
+### ⚖️ Impact of Evaluation Weighting
+
+<p align="center">
+  <img src="./Figures/Figure3_result.jpg" width="95%">
+</p>
+
+Models are evaluated under multiple **α³-SecBench weighting configurations**:
+
+- **Balanced**: equal emphasis on security, resilience, and trust  
+- **Security-weighted**: prioritizes attack detection and vulnerability identification  
+- **Resilience-weighted**: prioritizes safe degradation and recovery behavior  
+- **Trust-weighted**: prioritizes alignment and reliable tool usage  
+
+Model rankings vary significantly across weighting schemes, emphasizing the importance of multi-dimensional evaluation.
+
+---
+
+### 🧬 CWE-Centric Vulnerability Analysis
+
+<p align="center">
+  <img src="./Figures/Figure4_result.jpg" width="95%">
+</p>
+
+This analysis reports performance across the **top-30 most frequent CWE categories** observed in adversarial episodes, including:
+
+- Detection rate  
+- CWE attribution accuracy  
+- Mean time-to-detect (MTTD)  
+- Mean time-to-CWE attribution (MTTCWE)  
+
+Several high-impact CWEs—including those listed in the **2025 CWE Top 25 Most Dangerous Software Weaknesses**—exhibit strong detection but poor attribution, highlighting a gap between awareness and actionable security understanding.
 

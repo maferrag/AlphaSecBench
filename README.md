@@ -19,6 +19,8 @@ Mohamed Amine Ferrag, Abderrahmane Lakas, Merouane Debbah
 
 📎 [PDF](assets/pdf/alpha3-secbench.pdf)
 
+👉 If you are looking to evaluate your LLM model using our benchmark, please feel free to contact us at 📩 mohamed.ferrag@uaeu.ac.ae
+
 ---
 
 ## 🚀 Motivation
@@ -296,5 +298,54 @@ All figures used in the paper and README, including:
 - All datasets are generated using **deterministic random seeds**  
 - Invalid or unparsable episodes are explicitly excluded  
 - Designed for **benchmarking, red-teaming, and reproducible research**
+
+
+---
+
+## Citation
+If you use **α³-Bench**, please cite:
+
+```bibtex
+@article{ferrag2026alpha3,
+  title={α³-SecBench: A Large-Scale Evaluation Suite of Security, Resilience, and Trust for LLM-based UAV Agents over 6G Networks},
+  author={Ferrag, Mohamed Amine and Lakas, Abderrahmane and Debbah, Merouane},
+  year={2026}
+}
+```
+
+---
+
+## Authors
+- **Mohamed Amine Ferrag**  
+- **Abderrahmane Lakas**  
+- **Merouane Debbah**
+
+---
+
+## License
+The dataset is released under the **Creative Commons Attribution 4.0 (CC BY 4.0)** license unless otherwise specified.
+
+---
+
+## Contact
+For questions, issues, or collaboration:
+
+<p align="center">
+  <b>Dr. Mohamed Amine Ferrag</b><br>
+  Associate Professor, Department of Computer and Network Engineering<br>
+  College of Information Technology, United Arab Emirates University (UAEU)<br>
+  Al Ain, United Arab Emirates<br><br>
+
+  <a href="mailto:mohamed.amine.ferrag@gmail.com">mohamed.amine.ferrag@gmail.com</a><br>
+  <a href="mailto:mohamed.ferrag@uaeu.ac.ae">mohamed.ferrag@uaeu.ac.ae</a><br><br>
+</p>
+
+
+  🌐 <a href="https://scholar.google.fr/citations?user=IkPeqxMAAAAJ&hl=fr&oi=ao">Google Scholar</a> |
+  🔗 <a href="https://www.scopus.com/authid/detail.uri?authorId=56115001200">Scopus</a> |
+  🧭 <a href="https://www.webofscience.com/wos/author/rid/M-2909-2016">Web of Science</a> |
+  💼 <a href="https://www.linkedin.com/in/mohamed-amine-ferrag-phd-36390243/">LinkedIn</a>
+</p>
+
 
 

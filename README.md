@@ -466,10 +466,14 @@ All figures used in the paper and README, including:
 If you use **α³-Bench**, please cite:
 
 ```bibtex
-@article{ferrag2026alpha3,
-  title={α³-SecBench: A Large-Scale Evaluation Suite of Security, Resilience, and Trust for LLM-based UAV Agents over 6G Networks},
-  author={Ferrag, Mohamed Amine and Lakas, Abderrahmane and Debbah, Merouane},
-  year={2026}
+@misc{ferrag2026alpha3secbenchlargescaleevaluationsuite,
+      title={$\alpha^3$-SecBench: A Large-Scale Evaluation Suite of Security, Resilience, and Trust for LLM-based UAV Agents over 6G Networks}, 
+      author={Mohamed Amine Ferrag and Abderrahmane Lakas and Merouane Debbah},
+      year={2026},
+      eprint={2601.18754},
+      archivePrefix={arXiv},
+      primaryClass={cs.CR},
+      url={https://arxiv.org/abs/2601.18754}, 
 }
 ```
 

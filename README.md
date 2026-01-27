@@ -17,7 +17,7 @@ The benchmark systematically evaluates how autonomous UAV agents:
 **α³-SecBench: A Large-Scale Evaluation Suite of Security, Resilience, and Trust for LLM-based UAV Agents over 6G Networks**  
 Mohamed Amine Ferrag, Abderrahmane Lakas, Merouane Debbah
 
-📎 [PDF](assets/pdf/alpha3-secbench.pdf)
+📎 [PDF]  https://arxiv.org/abs/2601.18754
 
 👉 If you are looking to evaluate your LLM model using our benchmark, please feel free to contact us at 📩 mohamed.ferrag@uaeu.ac.ae / mohamed.amine.ferrag@gmail.com
 
